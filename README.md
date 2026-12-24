@@ -67,9 +67,9 @@ python3 server.py
 
 ## 🌐 在线演示
 
-仓库启用 **GitHub Pages** 后，访问：`https://<你的用户名>.github.io/nova-fx-risk-copilot/`
+在线演示：<https://zhaoyuqiao07-prog.github.io/NOVA-FX-Copilot-2.0-UI-Upgraded/>
 
-开启方式：仓库 `Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: main / (root) → Save`。
+已通过 GitHub Pages 从 `main` 分支根目录发布（`Settings → Pages` 可查看状态）。
 
 > 静态演示使用内置确定性引擎；如需后端 API，请本地运行 `python3 server.py`。
 > 支持 `?lang=zh` / `?lang=en` 指定初始语言。
@@ -81,7 +81,7 @@ cd nova-redesign
 git init -b main
 git add .
 git commit -m "feat: NOVA FX Risk Copilot bilingual HTML UI + Python backend"
-git remote add origin https://github.com/<你的用户名>/nova-fx-risk-copilot.git
+git remote add origin https://github.com/zhaoyuqiao07-prog/NOVA-FX-Copilot-2.0-UI-Upgraded.git
 git push -u origin main
 ```
 
