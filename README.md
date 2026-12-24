@@ -58,10 +58,10 @@ Without a backend, open `index.html` directly in a browser. The front end falls 
 
 ## Model conventions
 
-- Composite score = `0.35 × market + 0.25 × macro + 0.25 × policy + 0.15 × knowledge`
-- Default hedge mapping: score >= 70 → 80%; 40–70 → 55%; < 40 → 30%
-- Effective rate = `hedge ratio × MA5 + (1 − hedge ratio) × spot`
-- Backtest headline metrics: annualized volatility 4.82% → 4.13%, max drawdown -3.24% → -2.41%, Sharpe 0.42 → 0.83
+- Composite score = `0.35 x market + 0.25 x macro + 0.25 x policy + 0.15 x knowledge`
+- Default hedge mapping: score >= 70 -> 80%; 40–70 -> 55%; < 40 -> 30%
+- Effective rate = `hedge ratio x MA5 + (1 - hedge ratio) x spot`
+- Backtest headline metrics: annualized volatility 4.82% -> 4.13%, max drawdown -3.24% -> -2.41%, Sharpe 0.42 -> 0.83
 
 ## Deployment
 
