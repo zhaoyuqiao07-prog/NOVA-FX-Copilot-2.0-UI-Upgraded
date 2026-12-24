@@ -301,6 +301,7 @@
             <span class="lg"><i class="sw down"></i><span data-i18n="legendDown">下跌</span></span>
             <span class="lg"><i class="sw line"></i><span>MA5</span></span>
             <span class="lg"><i class="sw vol"></i><span data-i18n="legendVol">成交量</span></span>
+            <span class="swipe-hint" data-i18n="chartSwipe">左右滑动查看完整图表</span>
           </div>
           <div class="chart-wrap" id="priceChartWrap">
             <div id="priceChart"></div>
@@ -348,32 +349,6 @@
               </div>
             </div>
           </div>
-        </article>
-
-        <!-- Copilot -->
-        <article class="card copilot-card">
-          <div class="card-head">
-            <div>
-              <div class="micro">RAG COPILOT</div>
-              <h3 data-i18n="copilotTitle">口语化外汇助手</h3>
-              <p class="hint" data-i18n="copilotSub">结合实时行情、宏观锚与知识库的 RAG 问答</p>
-            </div>
-            <button class="btn btn-ghost btn-sm" id="btnClearChat">
-              <svg viewBox="0 0 24 24" class="ic"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
-              <span data-i18n="btnClear">清空对话</span>
-            </button>
-          </div>
-          <div class="factor-strip" id="factorStrip"></div>
-          <div class="chat-log" id="chatLog"></div>
-          <div class="chat-prompts" id="chatPrompts"></div>
-          <form class="chat-form" id="chatForm">
-            <input type="text" id="chatInput" autocomplete="off" data-i18n-ph="copilotInputPh" placeholder="询问 USD/CNH 的套保、VAT、支付或风险…" />
-            <button class="btn btn-primary" type="submit">
-              <svg viewBox="0 0 24 24" class="ic"><path d="M4 12l16-8-6 16-3-6-7-2z"/></svg>
-              <span data-i18n="btnSend">发送</span>
-            </button>
-          </form>
-          <p class="disclaimer" data-i18n="disclaimer">确定性评分与套保比例为权威口径，AI 仅提供解读，不改变数值。</p>
         </article>
       </section>
 
@@ -448,6 +423,7 @@
           <div class="chart-legend">
             <span class="lg"><i class="sw bench"></i><span data-i18n="btLegendBench">无套保基准</span></span>
             <span class="lg"><i class="sw nova"></i><span data-i18n="btLegendNova">NOVA 动态叠加</span></span>
+            <span class="swipe-hint" data-i18n="chartSwipe">左右滑动查看完整图表</span>
           </div>
           <div class="chart-wrap" id="equityChartWrap">
             <div id="equityChart"></div>
@@ -461,6 +437,7 @@
               <div class="micro" data-i18n="btTableEyebrow">指标对比</div>
               <h3 data-i18n="btTableTitle">量化指标对比</h3>
             </div>
+            <span class="swipe-hint" data-i18n="tableSwipe">左右滑动查看全部指标</span>
           </div>
           <div class="table-wrap">
             <table class="metrics-table" id="btTable">
@@ -551,6 +528,46 @@
       <div class="why-formula" id="whyFormula"></div>
     </div>
   </div>
+
+  <!-- ───────────── Copilot widget ───────────── -->
+  <button class="copilot-fab" id="copilotFab" type="button" aria-controls="copilotPanel" aria-expanded="false" aria-label="打开外汇助手" data-i18n-aria="fabLabel">
+    <span class="fab-ring" aria-hidden="true"></span>
+    <svg class="fab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-8.6 8.2 9.2 9.2 0 0 1-3.7-.8L4 20l1.2-4.1A8 8 0 0 1 3.8 11.5 8.4 8.4 0 0 1 12.4 3.3 8.4 8.4 0 0 1 21 11.5z"/><path d="M8.4 11.5h.01M12.4 11.5h.01M16.4 11.5h.01"/></svg>
+    <span class="fab-badge" id="fabBadge" aria-hidden="true"></span>
+  </button>
+
+  <section class="copilot-panel" id="copilotPanel" role="dialog" aria-modal="false" aria-labelledby="copilotPanelTitle" aria-hidden="true">
+    <header class="cp-head">
+      <div class="cp-id">
+        <div class="cp-avatar" aria-hidden="true">N</div>
+        <div class="cp-titles">
+          <div class="cp-title" id="copilotPanelTitle" data-i18n="copilotTitle">口语化外汇助手</div>
+          <div class="cp-sub" data-i18n="copilotSub">结合实时行情、宏观锚与知识库的 RAG 问答</div>
+        </div>
+      </div>
+      <div class="cp-actions">
+        <button class="icon-btn" id="btnClearChat" type="button" aria-label="清空对话" data-i18n-aria="btnClear" data-i18n-title="btnClear" title="清空对话">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>
+        </button>
+        <button class="icon-btn" id="btnCloseChat" type="button" aria-label="关闭" data-i18n-aria="btnClose" data-i18n-title="btnClose" title="关闭">✕</button>
+      </div>
+    </header>
+    <div class="cp-factors factor-strip" id="factorStrip"></div>
+    <div class="cp-body">
+      <div class="chat-log" id="chatLog"></div>
+    </div>
+    <div class="cp-foot">
+      <div class="chat-prompts" id="chatPrompts"></div>
+      <form class="chat-form" id="chatForm">
+        <input type="text" id="chatInput" autocomplete="off" data-i18n-ph="copilotInputPh" placeholder="询问 USD/CNH 的套保、VAT、支付或风险…" />
+        <button class="btn btn-primary" type="submit">
+          <svg viewBox="0 0 24 24" class="ic"><path d="M4 12l16-8-6 16-3-6-7-2z"/></svg>
+          <span data-i18n="btnSend">发送</span>
+        </button>
+      </form>
+      <p class="disclaimer" data-i18n="disclaimer">确定性评分与套保比例为权威口径，AI 仅提供解读，不改变数值。</p>
+    </div>
+  </section>
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
