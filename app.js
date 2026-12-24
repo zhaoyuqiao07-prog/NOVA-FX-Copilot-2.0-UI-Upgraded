@@ -82,6 +82,7 @@ const I18N = {
     auditSimNote: '演示模式：结果基于文件名与货币对模拟', auditParsedNote: '已从文件文本中提取字段',
 
     copilotTitle: '口语化外汇助手', copilotSub: '结合实时行情、宏观锚与知识库的 RAG 问答',
+    fabLabel: '打开外汇助手', btnClose: '关闭', chartSwipe: '左右滑动查看完整图表', tableSwipe: '左右滑动查看全部指标',
     btnClear: '清空对话', copilotInputPh: '询问 {pair} 的套保、VAT、支付或风险…', btnSend: '发送',
     disclaimer: '确定性评分与套保比例为权威口径，AI 仅提供解读，不改变数值。',
     factorSpot: '即期', factorMa5: 'MA5', factorMa30: 'MA30', factorBoll: '布林上轨', factorScore: '综合得分', factorHedge: '套保比例', factorPending: '待评估',
@@ -176,6 +177,7 @@ const I18N = {
     auditSimNote: 'Demo mode: result simulated from filename and pair', auditParsedNote: 'Fields extracted from document text',
 
     copilotTitle: 'Colloquial FX Risk Copilot', copilotSub: 'RAG Q&A grounded in live desk, macro anchors and the playbook library',
+    fabLabel: 'Open FX Copilot', btnClose: 'Close', chartSwipe: 'Swipe to view the full chart', tableSwipe: 'Swipe to see all metrics',
     btnClear: 'Clear chat', copilotInputPh: 'Ask about {pair} hedging, VAT, payouts…', btnSend: 'Send',
     disclaimer: 'Deterministic scores and hedge ratios are authoritative; AI only interprets and never alters them.',
     factorSpot: 'Spot', factorMa5: 'MA5', factorMa30: 'MA30', factorBoll: 'Bollinger ↑', factorScore: 'Final Score', factorHedge: 'Hedge Ratio', factorPending: 'Pending',
@@ -710,6 +712,8 @@ function applyI18n() {
   document.title = state.lang === 'zh' ? 'NOVA FX 风险助手' : 'NOVA FX Risk Copilot';
   $$('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   $$('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+  $$('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  $$('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
   $$('.lang-switch button').forEach((b) => b.classList.toggle('active', b.dataset.lang === state.lang));
 }
 
@@ -718,10 +722,10 @@ function renderPromptChips() {
   const side = $('#promptChips');
   side.innerHTML = prompts.map((p) => `<button class="prompt-chip" type="button">${esc(p)}</button>`).join('');
   $$('.prompt-chip', side).forEach((b) => b.addEventListener('click', () => {
+    openChat({ focus: false });
     const input = $('#chatInput');
     input.value = b.textContent;
-    input.focus();
-    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (window.matchMedia('(min-width: 641px)').matches) input.focus();
   }));
   const chat = $('#chatPrompts');
   chat.innerHTML = prompts.map((p) => `<button type="button">${esc(p)}</button>`).join('');
@@ -929,6 +933,44 @@ function renderBacktest() {
 }
 
 /* ────────────────────────── Chat ────────────────────────── */
+function isChatOpen() {
+  const panel = $('#copilotPanel');
+  return !!panel && panel.classList.contains('open');
+}
+
+function openChat(opts = {}) {
+  const panel = $('#copilotPanel');
+  const fab = $('#copilotFab');
+  if (!panel || !fab) return;
+  panel.classList.add('open');
+  panel.setAttribute('aria-hidden', 'false');
+  fab.classList.add('active');
+  fab.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('chat-open');
+  const badge = $('#fabBadge');
+  if (badge) badge.classList.add('hide');
+  renderChat();
+  if (opts.focus !== false && window.matchMedia('(min-width: 641px)').matches) {
+    setTimeout(() => $('#chatInput')?.focus(), 140);
+  }
+}
+
+function closeChat() {
+  const panel = $('#copilotPanel');
+  const fab = $('#copilotFab');
+  if (!panel || !fab) return;
+  panel.classList.remove('open');
+  panel.setAttribute('aria-hidden', 'true');
+  fab.classList.remove('active');
+  fab.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('chat-open');
+  try { fab.focus({ preventScroll: true }); } catch (e) { /* older browsers */ }
+}
+
+function toggleChat() {
+  if (isChatOpen()) closeChat(); else openChat();
+}
+
 function getChat(pairKey) {
   if (!state.chats[pairKey]) state.chats[pairKey] = [{ role: 'assistant', kind: 'welcome' }];
   return state.chats[pairKey];
@@ -1297,7 +1339,11 @@ function bindEvents() {
   });
   $$('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
   $$('.modal-overlay').forEach((ov) => ov.addEventListener('click', (e) => { if (e.target === ov) closeModals(); }));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModals(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if ($$('.modal-overlay.open').length) closeModals();
+    else if (isChatOpen()) closeChat();
+  });
 
   // Mapping modal
   ['mapLowTh', 'mapHighTh', 'mapLowRatio', 'mapMedRatio', 'mapHighRatio'].forEach((id) => {
@@ -1363,7 +1409,9 @@ function bindEvents() {
     downloadFile(`nova_invoice_sample_${state.pair.replace('/', '_')}.txt`, sampleInvoiceText());
   });
 
-  // Chat
+  // Chat widget
+  $('#copilotFab').addEventListener('click', toggleChat);
+  $('#btnCloseChat').addEventListener('click', closeChat);
   $('#chatForm').addEventListener('submit', (e) => {
     e.preventDefault();
     const input = $('#chatInput');
@@ -1423,9 +1471,12 @@ async function boot() {
   // Optional preview hooks (?demo=chat|audit|mapping|sources&scroll=chat|audit)
   const demo = params.get('demo');
   if (demo === 'chat') {
+    openChat({ focus: false });
     sendChat(state.lang === 'zh'
       ? '下个月有一笔 100 万美元回款，今天应该锁定多少？'
       : 'We have a 1 million USD payout next month — what should we lock today?');
+  } else if (demo === 'openchat') {
+    openChat({ focus: false });
   } else if (demo === 'audit') {
     state.audit = { name: `nova_invoice_sample_${state.pair.replace('/', '_')}.txt`, notional: 1250000, days: 90, margin: 14, ratio: activeHedge(state.pair), simulated: true };
     renderAudit();
@@ -1438,12 +1489,25 @@ async function boot() {
     openModal('modalSources');
   }
   const scrollTo = params.get('scroll');
-  if (scrollTo) {
-    const target = { chat: '#chatLog', audit: '#auditResult', chart: '#priceChartWrap', copilot: '#chatForm' }[scrollTo];
+  if (scrollTo === 'copilot' || scrollTo === 'chat') {
+    openChat({ focus: false });
+  } else if (scrollTo) {
+    const target = { audit: '#auditResult', chart: '#priceChartWrap' }[scrollTo];
     if (target) setTimeout(() => $(target)?.scrollIntoView({ block: 'center' }), 60);
   }
   if (params.get('debug') === 'size') {
-    setTimeout(() => { document.title = `${document.documentElement.scrollWidth}x${document.documentElement.scrollHeight}`; }, 250);
+    setTimeout(() => {
+      const vw = document.documentElement.clientWidth;
+      const bad = [];
+      $$('body *').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && (r.right > vw + 1 || r.left < -1)) {
+          const cls = (typeof el.className === 'string' ? el.className : '').split(' ').filter(Boolean)[0] || '';
+          bad.push(`${el.tagName.toLowerCase()}${cls ? '.' + cls : ''}[${Math.round(r.width)}@${Math.round(r.left)}]`);
+        }
+      });
+      document.title = `${document.documentElement.scrollWidth}x${document.documentElement.scrollHeight} vw=${vw} | ${bad.slice(0, 8).join(' ')}`;
+    }, 300);
   }
 }
 
