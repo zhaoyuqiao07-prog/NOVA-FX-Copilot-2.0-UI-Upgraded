@@ -46,7 +46,7 @@ const I18N = {
     deskEyebrow: '实时监控 · 多因子引擎', deskTitle: '实时风险台',
     deskSub: '监测 {pair} 敞口，量化风险并生成可执行的套保建议',
     badgeUpdated: '更新于', btnRefresh: '刷新',
-    dataSourceFallback: '模拟回退数据', dataSourceLive: '实时数据', dataSourceBackend: 'Python 后端 · 确定性引擎',
+    dataSourceFallback: '模拟回退数据', dataSourceLive: '实时数据', dataSourceBackend: 'NOVA 真实后端 · Python',
     kpiSpot: '即期价', kpiChange: '日涨跌', kpiMa5: '5 日均线', kpiDeskMode: '工作台模式',
     kpiSpotSub: '{pair} 离岸价', kpiChangeSub: '较前一日收盘',
     kpiMa5Above: '即期高于 MA5', kpiMa5Below: '即期低于 MA5',
@@ -141,7 +141,7 @@ const I18N = {
     deskEyebrow: 'REAL-TIME MONITORING · MULTI-FACTOR ENGINE', deskTitle: 'Live Risk Desk',
     deskSub: 'Monitor {pair} exposure, quantify risk and generate actionable hedge recommendations',
     badgeUpdated: 'Updated', btnRefresh: 'Refresh',
-    dataSourceFallback: 'Simulated fallback', dataSourceLive: 'Live feed', dataSourceBackend: 'Python backend · deterministic engine',
+    dataSourceFallback: 'Simulated fallback', dataSourceLive: 'Live feed', dataSourceBackend: 'NOVA real backend · Python',
     kpiSpot: 'Spot Price', kpiChange: 'Day Change', kpiMa5: 'MA5 Factor', kpiDeskMode: 'Desk Mode',
     kpiSpotSub: '{pair} offshore quote', kpiChangeSub: 'vs previous close',
     kpiMa5Above: 'Spot above MA5', kpiMa5Below: 'Spot below MA5',
@@ -252,7 +252,7 @@ const PAIRS = {
 const WEIGHTS = { market: 0.35, macro: 0.25, policy: 0.25, knowledge: 0.15 };
 const RATING_COLOR = { low: '#34d399', medium: '#fbbf24', high: '#fb7185' };
 const RATING_PILL = { low: 'pill-green', medium: 'pill-amber', high: 'pill-red' };
-const DEFAULT_MAP = { lowTh: 40, highTh: 70, lowRatio: 30, medRatio: 55, highRatio: 80 };
+const DEFAULT_MAP = { lowTh: 33, highTh: 67, lowRatio: 30, medRatio: 55, highRatio: 80 };
 
 const PAIR_PROMPTS = {
   'USD/CNH': {
@@ -330,8 +330,14 @@ function applyBootstrap(data) {
   if (!data || !data.pairs) return;
   backend.online = true;
   backend.version = data.version || null;
-  backend.engine = data.engine || 'python-deterministic';
+  backend.engine = data.engine || 'nova-real-backend';
   if (data.weights) Object.assign(WEIGHTS, data.weights);
+  if (data.defaultMap) {
+    Object.assign(DEFAULT_MAP, data.defaultMap);
+    state.mapping.applied = { ...DEFAULT_MAP };
+    state.mapping.temp = { ...DEFAULT_MAP };
+    syncMappingInputs();
+  }
   Object.keys(data.pairs).forEach((key) => {
     if (!PAIRS[key]) return;
     const src = data.pairs[key];
@@ -363,7 +369,7 @@ function finalScore(pairKey) {
   const s = PAIRS[pairKey].scores;
   return WEIGHTS.market * s.market + WEIGHTS.macro * s.macro + WEIGHTS.policy * s.policy + WEIGHTS.knowledge * s.knowledge;
 }
-function ratingOf(score) { return score >= 70 ? 'high' : score >= 40 ? 'medium' : 'low'; }
+function ratingOf(score) { return score >= 67 ? 'high' : score > 33 ? 'medium' : 'low'; }
 function hedgeFor(score, map) {
   if (score >= map.highTh) return map.highRatio;
   if (score <= map.lowTh) return map.lowRatio;
@@ -1287,6 +1293,10 @@ function messageHTML(msg) {
   } else {
     html += `<p>${esc(t('replyGeneral', { pair: state.pair, score, rating, ratio, spot: fmt(p.spot, p.dec), ma5: fmt(p.ma5, p.dec) }))}</p>`;
   }
+  if (msg.answer) {
+    const clean = String(msg.answer).replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim();
+    if (clean) html += `<div class="real-answer">${esc(clean)}</div>`;
+  }
   html += `<div class="playbook-tags"><span class="tag-chip">${esc(t('playbook1'))}</span><span class="tag-chip">${esc(t('playbook2'))}</span><span class="tag-chip">${esc(t('playbook3'))}</span></div>`;
   return `<div class="msg assistant"><div class="avatar">N</div><div class="bubble">${html}</div></div>`;
 }
@@ -1320,17 +1330,19 @@ async function sendChat(text) {
   msgs.push({ role: 'user', text: clean });
   state.enterprise = true;
   let ticket = null;
+  let chatAnswer = '';
   if (backend.online) {
     try {
       const res = await apiPost('/api/chat', { message: clean, pair: pairKey, mapping: state.mapping.applied });
       ticket = res && res.ticket ? { ...res.ticket } : null;
+      chatAnswer = res && res.answer ? String(res.answer) : '';
     } catch (e) {
       ticket = localTicket(clean);
     }
   } else {
     ticket = localTicket(clean);
   }
-  msgs.push({ role: 'assistant', kind: 'reply', ticket });
+  msgs.push({ role: 'assistant', kind: 'reply', ticket, answer: chatAnswer || '' });
   if (state.pair === pairKey) {
     renderChat();
     renderDesk();
