@@ -45,10 +45,11 @@ body {
 
 ::selection { background: rgba(34, 211, 238, 0.32); color: #fff; }
 
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(125, 211, 252, 0.18); border-radius: 99px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(125, 211, 252, 0.32); }
+/* Hide native scrollbars (including the white system scrollbar) while keeping scroll functionality */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+::-webkit-scrollbar { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-track { display: none; }
+::-webkit-scrollbar-thumb { display: none; }
 
 button { font-family: inherit; }
 button:focus-visible, input:focus-visible, .dropzone:focus-visible, summary:focus-visible {
@@ -279,7 +280,6 @@ button:focus-visible, input:focus-visible, .dropzone:focus-visible, summary:focu
   max-height: calc(100vh - 106px);
   overflow-y: auto;
   padding-right: 4px;
-  scrollbar-width: thin;
 }
 .side-block {
   background: linear-gradient(180deg, rgba(12, 24, 44, 0.78), rgba(8, 16, 30, 0.84));
@@ -830,8 +830,8 @@ h1 {
   flex-direction: column;
   border-radius: 20px;
   overflow: hidden;
-  background: #698aac;
-  border: 1px solid #8caed4;
+  background: linear-gradient(180deg, #24364e, #19283d);
+  border: 1px solid #52749a;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   opacity: 0;
   visibility: hidden;
@@ -924,7 +924,7 @@ body.chat-resizing { cursor: nwse-resize; user-select: none; -webkit-user-select
 .cp-foot .chat-form input { min-width: 0; }
 .cp-foot .disclaimer { margin-top: 8px; font-size: 10px; }
 
-.chat-log { display: flex; flex-direction: column; gap: 12px; max-height: 440px; overflow-y: auto; padding: 4px 4px 4px 0; margin-bottom: 12px; scrollbar-width: thin; }
+.chat-log { display: flex; flex-direction: column; gap: 12px; max-height: 440px; overflow-y: auto; padding: 4px 4px 4px 0; margin-bottom: 12px; }
 .msg { display: flex; align-items: flex-start; gap: 10px; max-width: 94%; min-width: 0; }
 .msg.user { align-self: flex-end; flex-direction: row-reverse; }
 .avatar { width: 28px; height: 28px; flex-shrink: 0; border-radius: 9px; display: grid; place-items: center; font-size: 11px; font-weight: 800; }
@@ -1226,65 +1226,4 @@ details[open] .chev { transform: rotate(180deg); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
-}
-
-/* Steel blue theme for the floating Copilot panel */
-#copilotPanel {
-  color: #142b45;
-  --text-soft: #243e58;
-  --muted: #425f7d;
-  --dim: #4b6681;
-}
-
-#copilotPanel .cp-head {
-  background: #55779b;
-  border-color: #a7c0dc;
-}
-
-#copilotPanel :is(.factor b, .bubble .k) {
-  color: #142b45;
-}
-
-#copilotPanel :is(.cp-title, .cp-sub, .disclaimer) {
-  color: #fff;
-}
-
-#copilotPanel .cp-foot {
-  background: #5e80a3;
-  border-color: #a7c0dc;
-}
-
-#copilotPanel :is(.factor, .bubble, .chat-prompts button, .chat-form input, .icon-btn) {
-  background: #bed1e6;
-  border-color: #8eaac9;
-  color: #243e58;
-}
-
-#copilotPanel .msg.user .bubble {
-  background: #c8dff7;
-  border-color: #9abbdf;
-}
-
-#copilotPanel .chat-form input::placeholder {
-  color: #4b6681;
-}
-
-#copilotPanel :is(.chat-prompts button, .icon-btn):hover {
-  background: #e7f2ff;
-  border-color: #5981ad;
-  color: #142b45;
-}
-
-#copilotPanel .ticket {
-  --dim: #a8bfd6;
-}
-
-#copilotPanel .tag-chip {
-  color: #344c75;
-}
-
-#copilotPanel .msg .avatar {
-  background: #bfd9f5;
-  border-color: #8eaac9;
-  color: #163b60;
 }
