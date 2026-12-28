@@ -830,8 +830,8 @@ h1 {
   flex-direction: column;
   border-radius: 20px;
   overflow: hidden;
-  background: #698aac;
-  border: 1px solid #8caed4;
+  background: linear-gradient(180deg, #24364e, #19283d);
+  border: 1px solid #52749a;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
   opacity: 0;
   visibility: hidden;
@@ -1229,66 +1229,6 @@ details[open] .chev { transform: rotate(180deg); }
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
 
-/* Steel blue theme for the floating Copilot panel */
-#copilotPanel {
-  color: #142b45;
-  --text-soft: #243e58;
-  --muted: #425f7d;
-  --dim: #4b6681;
-}
-
-#copilotPanel .cp-head {
-  background: #55779b;
-  border-color: #a7c0dc;
-}
-
-#copilotPanel :is(.factor b, .bubble .k) {
-  color: #142b45;
-}
-
-#copilotPanel :is(.cp-title, .cp-sub, .disclaimer) {
-  color: #fff;
-}
-
-#copilotPanel .cp-foot {
-  background: #5e80a3;
-  border-color: #a7c0dc;
-}
-
-#copilotPanel :is(.factor, .bubble, .chat-prompts button, .chat-form input, .icon-btn) {
-  background: #bed1e6;
-  border-color: #8eaac9;
-  color: #243e58;
-}
-
-#copilotPanel .msg.user .bubble {
-  background: #c8dff7;
-  border-color: #9abbdf;
-}
-
-#copilotPanel .chat-form input::placeholder {
-  color: #4b6681;
-}
-
-#copilotPanel :is(.chat-prompts button, .icon-btn):hover {
-  background: #e7f2ff;
-  border-color: #5981ad;
-  color: #142b45;
-}
-
-#copilotPanel .ticket {
-  --dim: #a8bfd6;
-}
-
-#copilotPanel .tag-chip {
-  color: #344c75;
-}
-
-#copilotPanel .msg .avatar {
-  background: #bfd9f5;
-  border-color: #8eaac9;
-  color: #163b60;
-}
 /* Guidance dialog */
 #guidanceDialog {
   width: min(860px, calc(100% - 32px));
