@@ -40,7 +40,7 @@ const I18N = {
     guideChoose: "选择货币对",
     guideChooseText: "在实时风险台选择 USD/CNH、EUR/CNH、HKD/CNH 或 GBP/CNH。先看数据来源，再查看现价、日涨跌、MA5 和 30 日走势图。",
     guideAsk: "描述一笔真实敞口",
-    guideAskText: "点右下角的 Copilot。输入币种、金额和预计到账日期，也可以补充行业、VAT 或现有套保安排。",
+    guideAskText: "点右下角的 Copilot。输入币种、金额和预计到账日期，也可以补充行业、VAT 或现有套保安排。建议切换到英文版 Copilot 并用英文提问，回答通常更准确。",
     guideExample: "例：下个月有一笔 100 万美元回款，今天应该锁定多少？",
     guideCompare: "用回测比较策略",
     guideCompareText: "在策略回测中调整月度美元营收敞口，对比过去 180 天未套保基准和 NOVA 动态策略的累计人民币回款、波动率、95% VaR、最大回撤和夏普比率。",
