@@ -1755,7 +1755,10 @@ function bindEvents() {
     $('#tab-' + btn.dataset.tab).classList.add('active');
     if (btn.dataset.tab === 'backtest') { renderBacktest(); }
   }));
-
+  const guidance = $('#guidanceDialog');
+  const guidanceButton = $('#openGuidance');
+  guidanceButton.addEventListener('click', () => guidance.showModal());
+  guidance.addEventListener('close', () => guidanceButton.focus({ preventScroll: true }));
   // Language
   $$('.lang-switch button').forEach((b) => b.addEventListener('click', () => {
     if (state.lang === b.dataset.lang) return;
@@ -1857,7 +1860,7 @@ function bindEvents() {
   $$('[data-close]').forEach((b) => b.addEventListener('click', closeModals));
   $$('.modal-overlay').forEach((ov) => ov.addEventListener('click', (e) => { if (e.target === ov) closeModals(); }));
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape'||guidance.open) return;
     if ($$('.modal-overlay.open').length) closeModals();
     else if (isChatOpen()) closeChat();
   });
@@ -2008,6 +2011,7 @@ async function boot() {
   if (DESKTOP_MQ.matches && !params.get('demo') && params.get('chat') !== '0') {
     openChat({ focus: false });
   }
+  if (!params.get('demo')) $('#guidanceDialog').showModal();
   await ensureBackendReady();
   if (backend.online) {
     renderSources();
