@@ -82,7 +82,7 @@ const I18N = {
     auditSimNote: '演示模式：结果基于文件名与货币对模拟', auditParsedNote: '已从文件文本中提取字段',
 
     copilotTitle: '口语化外汇助手', copilotSub: '结合实时行情、宏观锚与知识库的 RAG 问答',
-    fabLabel: '打开外汇助手', btnClose: '关闭', chartSwipe: '左右滑动查看完整图表', tableSwipe: '左右滑动查看全部指标',
+    fabLabel: '打开外汇助手', fabCollapse: '收起外汇助手', resizeLabel: '拖拽调整聊天框大小', resizeTitle: '拖拽调整大小', btnClose: '关闭', chartSwipe: '左右滑动查看完整图表', tableSwipe: '左右滑动查看全部指标',
     btnClear: '清空对话', copilotInputPh: '询问 {pair} 的套保、VAT、支付或风险…', btnSend: '发送',
     disclaimer: '确定性评分与套保比例为权威口径，AI 仅提供解读，不改变数值。',
     factorSpot: '即期', factorMa5: 'MA5', factorMa30: 'MA30', factorBoll: '布林上轨', factorScore: '综合得分', factorHedge: '套保比例', factorPending: '待评估',
@@ -177,7 +177,7 @@ const I18N = {
     auditSimNote: 'Demo mode: result simulated from filename and pair', auditParsedNote: 'Fields extracted from document text',
 
     copilotTitle: 'Colloquial FX Risk Copilot', copilotSub: 'RAG Q&A grounded in live desk, macro anchors and the playbook library',
-    fabLabel: 'Open FX Copilot', btnClose: 'Close', chartSwipe: 'Swipe to view the full chart', tableSwipe: 'Swipe to see all metrics',
+    fabLabel: 'Open FX Copilot', fabCollapse: 'Collapse FX Copilot', resizeLabel: 'Drag to resize chat panel', resizeTitle: 'Drag to resize', btnClose: 'Close', chartSwipe: 'Swipe to view the full chart', tableSwipe: 'Swipe to see all metrics',
     btnClear: 'Clear chat', copilotInputPh: 'Ask about {pair} hedging, VAT, payouts…', btnSend: 'Send',
     disclaimer: 'Deterministic scores and hedge ratios are authoritative; AI only interprets and never alters them.',
     factorSpot: 'Spot', factorMa5: 'MA5', factorMa30: 'MA30', factorBoll: 'Bollinger ↑', factorScore: 'Final Score', factorHedge: 'Hedge Ratio', factorPending: 'Pending',
@@ -715,6 +715,7 @@ function applyI18n() {
   $$('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
   $$('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
   $$('.lang-switch button').forEach((b) => b.classList.toggle('active', b.dataset.lang === state.lang));
+  if (typeof syncFabAria === 'function') syncFabAria();
 }
 
 function renderPromptChips() {
@@ -989,6 +990,119 @@ function loadFabPos() {
   return null;
 }
 
+/* Resizable chat panel (desktop only): drag the top-left grip, bottom-right corner stays anchored */
+const CHAT_SIZE_KEY = 'nova-chat-size';
+const CHAT_MIN_W = 360;
+const CHAT_MIN_H = 420;
+const CHAT_DEFAULT = { w: 404, h: 660 };
+let chatSize = null;
+let chatResize = null;
+
+function clampChatSize(w, h) {
+  const maxW = Math.min(720, Math.max(CHAT_MIN_W, window.innerWidth - 24));
+  const maxH = Math.max(CHAT_MIN_H, window.innerHeight - 24);
+  return {
+    w: Math.round(Math.min(Math.max(CHAT_MIN_W, w), maxW)),
+    h: Math.round(Math.min(Math.max(CHAT_MIN_H, h), maxH)),
+  };
+}
+
+function applyChatSize() {
+  const panel = $('#copilotPanel');
+  if (!panel) return;
+  if (!chatSize || !DESKTOP_MQ.matches) {
+    panel.style.width = '';
+    panel.style.height = '';
+    panel.classList.remove('compact');
+    if (DESKTOP_MQ.matches && panel.offsetHeight > 0 && panel.offsetHeight < 540) panel.classList.add('compact');
+    return;
+  }
+  chatSize = clampChatSize(chatSize.w, chatSize.h);
+  panel.style.width = chatSize.w + 'px';
+  panel.style.height = chatSize.h + 'px';
+  panel.classList.toggle('compact', chatSize.h < 540);
+}
+
+function saveChatSize() {
+  try { localStorage.setItem(CHAT_SIZE_KEY, JSON.stringify(chatSize)); } catch (e) { /* ignore */ }
+}
+
+function loadChatSize() {
+  if (!DESKTOP_MQ.matches) return null;
+  try {
+    const raw = localStorage.getItem(CHAT_SIZE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (p && Number.isFinite(p.w) && Number.isFinite(p.h)) return { w: p.w, h: p.h };
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+function initChatResize() {
+  const panel = $('#copilotPanel');
+  const handle = $('#chatResize');
+  if (!panel || !handle) return;
+  const saved = loadChatSize();
+  if (saved) chatSize = clampChatSize(saved.w, saved.h);
+  applyChatSize();
+
+  handle.addEventListener('pointerdown', (e) => {
+    if (!DESKTOP_MQ.matches || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    const r = panel.getBoundingClientRect();
+    chatResize = {
+      id: e.pointerId, startX: e.clientX, startY: e.clientY,
+      right: r.right, bottom: r.bottom, startW: r.width, startH: r.height,
+    };
+    panel.classList.add('resizing');
+    document.body.classList.add('chat-resizing');
+    try { handle.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+
+  handle.addEventListener('pointermove', (e) => {
+    if (!chatResize || e.pointerId !== chatResize.id) return;
+    const edge = 12;
+    const maxW = Math.min(720, Math.max(CHAT_MIN_W, chatResize.right - edge));
+    const maxH = Math.max(CHAT_MIN_H, chatResize.bottom - edge);
+    const w = Math.round(Math.min(Math.max(CHAT_MIN_W, chatResize.startW + (chatResize.startX - e.clientX)), maxW));
+    const h = Math.round(Math.min(Math.max(CHAT_MIN_H, chatResize.startH + (chatResize.startY - e.clientY)), maxH));
+    chatSize = { w, h };
+    panel.classList.toggle('compact', h < 540);
+    panel.style.left = (chatResize.right - w) + 'px';
+    panel.style.top = (chatResize.bottom - h) + 'px';
+    panel.style.width = w + 'px';
+    panel.style.height = h + 'px';
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+  });
+
+  const endResize = (e) => {
+    if (!chatResize || e.pointerId !== chatResize.id) return;
+    chatResize = null;
+    panel.classList.remove('resizing');
+    document.body.classList.remove('chat-resizing');
+    try { handle.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    if (chatSize) saveChatSize();
+  };
+  handle.addEventListener('pointerup', endResize);
+  handle.addEventListener('pointercancel', endResize);
+
+  // Double-click the grip to restore the default size
+  handle.addEventListener('dblclick', () => {
+    if (!DESKTOP_MQ.matches) return;
+    chatSize = { ...CHAT_DEFAULT };
+    saveChatSize();
+    applyChatSize();
+    if (isChatOpen()) positionChatPanel();
+  });
+}
+
+function syncFabAria() {
+  const fab = $('#copilotFab');
+  if (!fab) return;
+  fab.setAttribute('aria-label', t(isChatOpen() ? 'fabCollapse' : 'fabLabel'));
+}
+
 function positionChatPanel() {
   const panel = $('#copilotPanel');
   const fab = $('#copilotFab');
@@ -1085,10 +1199,12 @@ function initFabDrag() {
   window.addEventListener('resize', () => {
     if (!DESKTOP_MQ.matches) {
       applyFabPos(null);
+      applyChatSize();
       positionChatPanel();
       return;
     }
     if (fabPos) applyFabPos(fabPos);
+    applyChatSize();
     if (isChatOpen()) positionChatPanel();
   });
 }
@@ -1097,6 +1213,7 @@ function openChat(opts = {}) {
   const panel = $('#copilotPanel');
   const fab = $('#copilotFab');
   if (!panel || !fab) return;
+  applyChatSize();
   positionChatPanel();
   panel.classList.add('open');
   panel.setAttribute('aria-hidden', 'false');
@@ -1106,6 +1223,7 @@ function openChat(opts = {}) {
   const badge = $('#fabBadge');
   if (badge) badge.classList.add('hide');
   renderChat();
+  syncFabAria();
   if (opts.focus !== false && window.matchMedia('(min-width: 641px)').matches) {
     setTimeout(() => $('#chatInput')?.focus(), 140);
   }
@@ -1120,6 +1238,7 @@ function closeChat() {
   fab.classList.remove('active');
   fab.setAttribute('aria-expanded', 'false');
   document.body.classList.remove('chat-open');
+  syncFabAria();
   try { fab.focus({ preventScroll: true }); } catch (e) { /* older browsers */ }
 }
 
@@ -1567,6 +1686,7 @@ function bindEvents() {
 
   // Chat widget
   initFabDrag();
+  initChatResize();
   $('#copilotFab').addEventListener('click', (e) => {
     if (Date.now() - fabDragMovedAt < 250) { e.preventDefault(); return; }
     toggleChat();
@@ -1610,6 +1730,10 @@ async function boot() {
   renderBacktest();
   updateMappingPreview();
   bindEvents();
+  // Default landing state on desktop: Copilot panel open (unless a preview hook or ?chat=0 asks otherwise)
+  if (DESKTOP_MQ.matches && !params.get('demo') && params.get('chat') !== '0') {
+    openChat({ focus: false });
+  }
   await initBackend();
   if (backend.online) {
     renderSources();
