@@ -13,7 +13,7 @@ Live demo: <https://zhaoyuqiao07-prog.github.io/NOVA-FX-Copilot-2.0-UI-Upgraded/
   - Risk gauge, factor breakdown, advisory banner, and 30-day candlestick chart with MA5 and volume
   - Configurable risk appetite mapping (thresholds and hedge ratios) with a live segmented preview
   - Contract and invoice audit from TXT/CSV text, with deterministic simulation for PDF
-- Floating Copilot chat widget: a bubble in the bottom-right corner opens a chat panel (a full-screen sheet on phones) that turns payout amounts into execution tickets. The sidebar prompt chips open the widget with the question pre-filled.
+- Floating Copilot chat widget: a frosted-glass bubble in the bottom-right corner (76 px on desktop, draggable with the position saved in localStorage; 58 px on phones) opens a chat panel (a full-screen sheet on phones) that turns payout amounts into execution tickets. On desktop the panel follows the bubble and stays inside the viewport. The sidebar prompt chips open the widget with the question pre-filled.
 - Strategy Backtest
   - Monthly USD revenue exposure slider
   - 180-day equity curve: unhedged benchmark vs NOVA multi-factor dynamic overlay
