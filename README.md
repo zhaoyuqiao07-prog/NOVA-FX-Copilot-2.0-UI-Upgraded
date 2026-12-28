@@ -1,7 +1,6 @@
 # NOVA FX Risk Copilot
 
-A bilingual FX risk workspace for cross-border SMEs and treasury teams. Plain HTML, CSS, and JavaScript on the front end, powered by the original NOVA Python backend. Built to replace the original Streamlit interface while keeping the same scoring, data ingestion, backtest, audit, and RAG copilot logic.
-
+A bilingual FX risk workspace for cross-border SMEs and treasury teams. Plain HTML, CSS, and JavaScript on the front end, powered by Python backend. 
 Live demo: <https://zhaoyuqiao07-prog.github.io/NOVA-FX-Copilot-2.0-UI-Upgraded/>
 
 ## Real backend
