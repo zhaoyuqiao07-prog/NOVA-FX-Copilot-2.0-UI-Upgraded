@@ -1,0 +1,9 @@
+# Core runtime for the real NOVA backend
+numpy>=1.26.0
+pandas>=2.1.0
+requests>=2.31.0
+# Optional: faster RAG vector index and semantic embeddings
+# faiss-cpu>=1.7.4
+# sentence-transformers>=2.2.0
+# Optional: LLM enhancement (urllib fallback works without openai)
+# openai>=1.0.0
