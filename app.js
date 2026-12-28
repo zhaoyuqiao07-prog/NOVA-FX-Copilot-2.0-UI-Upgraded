@@ -938,10 +938,166 @@ function isChatOpen() {
   return !!panel && panel.classList.contains('open');
 }
 
+/* Draggable frosted-glass FAB (desktop only) */
+const FAB_POS_KEY = 'nova-fab-pos';
+const DESKTOP_MQ = window.matchMedia('(min-width: 641px)');
+let fabPos = null;
+let fabDrag = null;
+let fabDragMovedAt = 0;
+
+function clampFabPos(left, top) {
+  const fab = $('#copilotFab');
+  const w = fab ? fab.offsetWidth || 76 : 76;
+  const h = fab ? fab.offsetHeight || 76 : 76;
+  const pad = 8;
+  return {
+    left: Math.min(Math.max(pad, left), Math.max(pad, window.innerWidth - w - pad)),
+    top: Math.min(Math.max(pad, top), Math.max(pad, window.innerHeight - h - pad)),
+  };
+}
+
+function applyFabPos(pos) {
+  const fab = $('#copilotFab');
+  if (!fab) return;
+  if (!pos || !DESKTOP_MQ.matches) {
+    fab.style.left = '';
+    fab.style.top = '';
+    fab.style.right = '';
+    fab.style.bottom = '';
+    return;
+  }
+  const c = clampFabPos(pos.left, pos.top);
+  fabPos = c;
+  fab.style.left = c.left + 'px';
+  fab.style.top = c.top + 'px';
+  fab.style.right = 'auto';
+  fab.style.bottom = 'auto';
+}
+
+function saveFabPos() {
+  try { localStorage.setItem(FAB_POS_KEY, JSON.stringify(fabPos)); } catch (e) { /* ignore */ }
+}
+
+function loadFabPos() {
+  if (!DESKTOP_MQ.matches) return null;
+  try {
+    const raw = localStorage.getItem(FAB_POS_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (p && Number.isFinite(p.left) && Number.isFinite(p.top)) return p;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+function positionChatPanel() {
+  const panel = $('#copilotPanel');
+  const fab = $('#copilotFab');
+  if (!panel || !fab) return;
+  if (!DESKTOP_MQ.matches) {
+    panel.style.left = '';
+    panel.style.top = '';
+    panel.style.right = '';
+    panel.style.bottom = '';
+    panel.style.transformOrigin = '';
+    return;
+  }
+  const fr = fab.getBoundingClientRect();
+  const pw = panel.offsetWidth || 404;
+  const ph = panel.offsetHeight || Math.min(660, window.innerHeight - 150);
+  const gap = 14;
+  const edge = 12;
+  const maxTop = Math.max(edge, window.innerHeight - ph - edge);
+  let left = Math.min(Math.max(edge, fr.right - pw), Math.max(edge, window.innerWidth - pw - edge));
+  let top = fr.top - gap - ph;
+  let originY = 'bottom';
+  if (top < edge) {
+    const below = fr.bottom + gap;
+    if (below + ph <= window.innerHeight - edge) {
+      top = below;
+      originY = 'top';
+    } else {
+      // Neither above nor below fits: open beside the FAB so it never covers it
+      const fabCenterX = fr.left + fr.width / 2;
+      if (fabCenterX < window.innerWidth / 2) {
+        left = fr.right + gap;
+        originY = 'bottom';
+      } else {
+        left = fr.left - gap - pw;
+        originY = 'bottom';
+      }
+      left = Math.min(Math.max(edge, left), Math.max(edge, window.innerWidth - pw - edge));
+      top = Math.min(Math.max(edge, fr.top - 40), maxTop);
+    }
+  }
+  const originX = fr.left + fr.width / 2 < left + pw / 2 ? 'left' : 'right';
+  panel.style.left = left + 'px';
+  panel.style.top = top + 'px';
+  panel.style.right = 'auto';
+  panel.style.bottom = 'auto';
+  panel.style.transformOrigin = originY + ' ' + originX;
+}
+
+function initFabDrag() {
+  const fab = $('#copilotFab');
+  if (!fab) return;
+  const saved = loadFabPos();
+  if (saved) applyFabPos(saved);
+
+  fab.addEventListener('pointerdown', (e) => {
+    if (!DESKTOP_MQ.matches || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const r = fab.getBoundingClientRect();
+    fabDrag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, left: r.left, top: r.top, moved: false };
+    fab.style.left = r.left + 'px';
+    fab.style.top = r.top + 'px';
+    fab.style.right = 'auto';
+    fab.style.bottom = 'auto';
+    try { fab.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+
+  fab.addEventListener('pointermove', (e) => {
+    if (!fabDrag || e.pointerId !== fabDrag.id) return;
+    const dx = e.clientX - fabDrag.startX;
+    const dy = e.clientY - fabDrag.startY;
+    if (!fabDrag.moved && Math.hypot(dx, dy) < 5) return;
+    fabDrag.moved = true;
+    fab.classList.add('dragging');
+    applyFabPos({ left: fabDrag.left + dx, top: fabDrag.top + dy });
+    if (isChatOpen()) positionChatPanel();
+  });
+
+  const endDrag = (e) => {
+    if (!fabDrag || e.pointerId !== fabDrag.id) return;
+    const moved = fabDrag.moved;
+    fabDrag = null;
+    fab.classList.remove('dragging');
+    try { fab.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    if (moved) {
+      fabDragMovedAt = Date.now();
+      saveFabPos();
+    } else {
+      applyFabPos(fabPos);
+    }
+    if (isChatOpen()) positionChatPanel();
+  };
+  fab.addEventListener('pointerup', endDrag);
+  fab.addEventListener('pointercancel', endDrag);
+
+  window.addEventListener('resize', () => {
+    if (!DESKTOP_MQ.matches) {
+      applyFabPos(null);
+      positionChatPanel();
+      return;
+    }
+    if (fabPos) applyFabPos(fabPos);
+    if (isChatOpen()) positionChatPanel();
+  });
+}
+
 function openChat(opts = {}) {
   const panel = $('#copilotPanel');
   const fab = $('#copilotFab');
   if (!panel || !fab) return;
+  positionChatPanel();
   panel.classList.add('open');
   panel.setAttribute('aria-hidden', 'false');
   fab.classList.add('active');
@@ -1410,7 +1566,11 @@ function bindEvents() {
   });
 
   // Chat widget
-  $('#copilotFab').addEventListener('click', toggleChat);
+  initFabDrag();
+  $('#copilotFab').addEventListener('click', (e) => {
+    if (Date.now() - fabDragMovedAt < 250) { e.preventDefault(); return; }
+    toggleChat();
+  });
   $('#btnCloseChat').addEventListener('click', closeChat);
   $('#chatForm').addEventListener('submit', (e) => {
     e.preventDefault();
