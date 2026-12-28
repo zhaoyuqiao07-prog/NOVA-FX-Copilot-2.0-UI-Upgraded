@@ -720,19 +720,14 @@ function applyI18n() {
 
 function renderPromptChips() {
   const prompts = PAIR_PROMPTS[state.pair][state.lang];
-  const side = $('#promptChips');
-  side.innerHTML = prompts.map((p) => `<button class="prompt-chip" type="button">${esc(p)}</button>`).join('');
-  $$('.prompt-chip', side).forEach((b) => b.addEventListener('click', () => {
-    openChat({ focus: false });
-    const input = $('#chatInput');
-    input.value = b.textContent;
-    if (window.matchMedia('(min-width: 641px)').matches) input.focus();
-  }));
   const chat = $('#chatPrompts');
+  if (!chat) return;
+  chat.classList.toggle('is-hidden', getChat(state.pair).length > 1);
   chat.innerHTML = prompts.map((p) => `<button type="button">${esc(p)}</button>`).join('');
   $$('button', chat).forEach((b) => b.addEventListener('click', () => {
     const input = $('#chatInput');
     input.value = b.textContent;
+    chat.classList.add('is-hidden');
     input.focus();
   }));
 }
@@ -1318,6 +1313,8 @@ function localTicket(clean) {
 async function sendChat(text) {
   const clean = text.trim();
   if (!clean) return;
+  const promptBox = $('#chatPrompts');
+  if (promptBox) promptBox.classList.add('is-hidden');
   const pairKey = state.pair;
   const msgs = getChat(pairKey);
   msgs.push({ role: 'user', text: clean });
@@ -1701,6 +1698,7 @@ function bindEvents() {
   });
   $('#btnClearChat').addEventListener('click', () => {
     state.chats[state.pair] = [{ role: 'assistant', kind: 'welcome' }];
+    renderPromptChips();
     renderChat();
   });
 

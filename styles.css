@@ -414,21 +414,6 @@ input[type="password"]::placeholder, input::placeholder { color: #4f6a8c; }
 .ingest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ingest-grid .btn { padding: 8px 6px; font-size: 11.5px; }
 
-.prompt-list { display: flex; flex-direction: column; gap: 8px; }
-.prompt-chip {
-  text-align: left;
-  padding: 9px 10px;
-  border-radius: 10px;
-  border: 1px solid rgba(125, 211, 252, 0.1);
-  background: rgba(10, 22, 40, 0.6);
-  color: #b9cfe6;
-  font-size: 11.5px;
-  line-height: 1.5;
-  cursor: pointer;
-  transition: all 0.16s ease;
-}
-.prompt-chip:hover { border-color: rgba(34, 211, 238, 0.5); color: #eaf6ff; transform: translateX(2px); }
-
 .hint { font-size: 11.5px; color: var(--dim); line-height: 1.5; }
 .pill {
   display: inline-flex;
@@ -934,7 +919,8 @@ body.chat-resizing { cursor: nwse-resize; user-select: none; -webkit-user-select
 .cp-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 10px 0 14px; }
 .cp-body .chat-log { flex: 1; max-height: none; margin-bottom: 0; padding-right: 4px; }
 .cp-foot { padding: 10px 14px 12px; border-top: 1px solid rgba(125, 211, 252, 0.08); background: rgba(5, 12, 24, 0.55); }
-.cp-foot .chat-prompts { margin-bottom: 8px; max-height: 62px; overflow-y: auto; scrollbar-width: thin; }
+.cp-foot .chat-prompts { margin-bottom: 8px; max-height: none; overflow: visible; }
+.chat-prompts.is-hidden { display: none; }
 .cp-foot .chat-form input { min-width: 0; }
 .cp-foot .disclaimer { margin-top: 8px; font-size: 10px; }
 
@@ -1222,8 +1208,8 @@ details[open] .chev { transform: rotate(180deg); }
   .cp-factors .factor b { font-size: 11.5px; }
   .cp-body { padding: 8px 8px 0 12px; }
   .cp-foot { padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
-  .cp-foot .chat-prompts { max-height: 58px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding-bottom: 2px; }
-  .cp-foot .chat-prompts button { white-space: nowrap; flex: 0 0 auto; }
+  .cp-foot .chat-prompts { flex-direction: column; align-items: stretch; }
+  .cp-foot .chat-prompts button { white-space: normal; text-align: left; }
   .cp-foot .disclaimer { font-size: 9.5px; }
   .msg { max-width: 96%; gap: 8px; }
   .bubble { padding: 10px 12px; font-size: 12.5px; }
