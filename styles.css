@@ -1289,3 +1289,143 @@ details[open] .chev { transform: rotate(180deg); }
   border-color: #8eaac9;
   color: #163b60;
 }
+/* Guidance dialog */
+#guidanceDialog {
+  width: min(860px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid #395b7d;
+  border-radius: 18px;
+  background: #0a1729;
+  color: var(--text);
+  box-shadow: 0 24px 90px rgba(0, 0, 0, 0.62);
+  overflow: hidden;
+}
+
+#guidanceDialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+#guidanceDialog::backdrop {
+  background: rgba(2, 8, 18, 0.76);
+}
+
+body:has(#guidanceDialog[open]) {
+  overflow: hidden;
+}
+
+#guidanceDialog .guidance-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px;
+  background: #13263e;
+  border-bottom: 1px solid var(--line);
+}
+
+#guidanceDialog .guidance-head form {
+  flex-shrink: 0;
+}
+
+#guidanceDialog .guidance-body {
+  padding: 16px 24px 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#guidanceDialog .guidance-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 24px;
+  border-top: 1px solid var(--line);
+  background: #0d1d31;
+}
+
+#guidanceDialog .card {
+  margin-bottom: 16px;
+}
+
+#guidanceDialog :is(h2, h3, p) {
+  margin: 0;
+}
+
+#guidanceDialog h2 {
+  font-size: clamp(18px, 2vw, 22px);
+}
+
+#guidanceDialog h3 {
+  font-size: 15px;
+}
+
+#guidanceDialog p {
+  margin-top: 8px;
+  color: var(--text-soft);
+  line-height: 1.65;
+}
+
+#guidanceDialog .guide-steps {
+  display: grid;
+  gap: 16px;
+  margin: 16px 0 0;
+  padding-inline-start: 24px;
+}
+
+#guidanceDialog .guide-steps li {
+  padding-inline-start: 5px;
+}
+
+#guidanceDialog .guide-steps li::marker {
+  color: var(--cyan);
+  font-weight: 700;
+}
+
+#guidanceDialog .guide-example {
+  display: inline-block;
+  padding: 8px 12px;
+  border-inline-start: 2px solid var(--cyan);
+  background: rgba(34, 211, 238, 0.08);
+}
+
+#guidanceDialog .guide-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+#guidanceDialog .guide-metrics > div {
+  flex: 1 1 100px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(6, 15, 30, 0.45);
+}
+
+#guidanceDialog .guide-metrics dt {
+  color: var(--muted);
+}
+
+#guidanceDialog .guide-metrics dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+
+@media (max-width: 640px) {
+  #guidanceDialog {
+    width: calc(100% - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+
+  #guidanceDialog :is(.guidance-head, .guidance-body, .guidance-foot) {
+    padding-inline: 14px;
+  }
+
+  #guidanceDialog .guidance-head {
+    padding-block: 12px;
+  }
+}
