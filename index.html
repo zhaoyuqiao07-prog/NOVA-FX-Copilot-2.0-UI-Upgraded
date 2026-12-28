@@ -58,6 +58,10 @@
         <button data-lang="zh" class="active">中文</button>
         <button data-lang="en">EN</button>
       </div>
+      <button class="btn btn-ghost btn-sm" id="openGuidance" type="button"
+        aria-haspopup="dialog" aria-controls="guidanceDialog">
+      <span data-i18n="navGuidance">使用指南</span>
+      </button>
     </div>
   </header>
 
@@ -571,6 +575,65 @@
       <p class="disclaimer" data-i18n="disclaimer">确定性评分与套保比例为权威口径，AI 仅提供解读，不改变数值。</p>
     </div>
   </section>
+    <dialog id="guidanceDialog" aria-labelledby="guidanceTitle">
+    <header class="guidance-head">
+      <div>
+        <h1 id="guidanceTitle" data-i18n="guideTitle">NOVA FX 使用指南</h1>
+        <p data-i18n="guideIntro"></p>
+      </div>
+      <form method="dialog">
+        <button class="icon-btn" type="submit" autofocus data-i18n-aria="guideClose" aria-label="关闭使用指南">✕</button>
+      </form>
+    </header>
+    <div class="guidance-body" tabindex="0">
+        <article class="card">
+          <h2 data-i18n="guideStart">快速上手</h2>
+          <ol class="guide-steps">
+            <li>
+              <h3 data-i18n="guideChoose">选择货币对</h3>
+              <p data-i18n="guideChooseText">在实时风险台选择 USD/CNH、EUR/CNH、HKD/CNH 或 GBP/CNH。先看数据来源，再查看现价、日涨跌、MA5 和 30 日走势图。</p>
+            </li>
+            <li>
+              <h3 data-i18n="guideAsk">描述一笔真实敞口</h3>
+              <p data-i18n="guideAskText">点右下角的 Copilot。输入币种、金额和预计到账日期，也可以补充行业、VAT 或现有套保安排。</p>
+              <p class="guide-example" data-i18n="guideExample"></p>
+            </li>
+            <li>
+              <h3 data-i18n="guideCompare">用回测比较策略</h3>
+              <p data-i18n="guideCompareText">在策略回测中调整月度美元营收敞口，对比过去 180 天未套保基准和 NOVA 动态策略的累计人民币回款、波动率、95% VaR、最大回撤和夏普比率。</p>
+            </li>
+          </ol>
+        </article>
+        <article class="card">
+          <h2 data-i18n="guideScore">读懂风险分数</h2>
+          <p data-i18n="guideScoreText">综合分数由市场、宏观、政策和知识四项加权。提交企业场景后，知识项可结合相关案例解释该场景的风险。</p>
+          <dl class="guide-metrics">
+            <div><dt data-i18n="guideMarket">市场</dt><dd>35%</dd></div>
+            <div><dt data-i18n="guideMacro">宏观</dt><dd>25%</dd></div>
+            <div><dt data-i18n="guidePolicy">政策</dt><dd>25%</dd></div>
+            <div><dt data-i18n="guideKnowledge">知识</dt><dd>15%</dd></div>
+          </dl>
+          <h3 data-i18n="guideMapping">默认套保映射</h3>
+          <dl class="guide-metrics">
+            <div><dt>≥ 67</dt><dd>80%</dd></div>
+            <div><dt>34–66</dt><dd>55%</dd></div>
+            <div><dt>≤ 33</dt><dd>30%</dd></div>
+          </dl>
+          <p data-i18n="guideMappingText">可在实时风险台的「风险映射」里调整阈值和比例。</p>
+        </article>
+        <article class="card">
+          <h2 data-i18n="guideAudit">审核合同或发票</h2>
+          <p data-i18n="guideAuditText">在实时风险台的审核区上传 TXT 或 CSV，核对提取的金额、结算期限和毛利率。PDF 可能显示模拟结果，使用前请核对来源。</p>
+        </article>
+        <article class="card">
+          <h2 data-i18n="guideData">确认数据模式</h2>
+          <p data-i18n="guideDataText">GitHub Pages 演示使用浏览器内置的本地引擎。连接 Python 后端后可使用原版数据与风险模型。若行情源不可用，后端也可能回退到模拟数据。使用结果前先看页面的数据来源标签。</p>
+        </article>
+    </div>
+    <form method="dialog" class="guidance-foot">
+      <button class="btn btn-primary btn-sm" type="submit" data-i18n="guideContinue">进入工作台</button>
+    </form>
+  </dialog>
 
   <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
