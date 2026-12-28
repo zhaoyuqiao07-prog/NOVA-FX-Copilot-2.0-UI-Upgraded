@@ -1,15 +1,22 @@
 """
-NOVA FX Risk Copilot — single-port web server (static frontend + JSON API).
+NOVA FX Risk Copilot — single-port web server (HTML frontend + real NOVA backend).
 
-Zero third-party dependencies: Python standard library only.
+The Python backend is the ORIGINAL NOVA backend package (backend/) from
+nova_project-main.zip, copied verbatim into this project. real_backend.py
+adapts its real functions to the compact JSON API consumed by app.js.
+
 Run locally:   python3 server.py            (http://127.0.0.1:8000)
 In sandbox:    PORT is injected by the platform, binds 0.0.0.0:$PORT
+
+Dependencies: numpy, pandas, requests (all optional fallbacks exist in backend).
+Optional: faiss-cpu, sentence-transformers, openai (LLM enhancement).
 
 API
   GET  /api/health
   GET  /api/bootstrap
   GET  /api/desk?pair=USD/CNH
-  POST /api/refresh   {pair}
+  GET  /api/sources
+  POST /api/refresh   {pair, mapping}
   POST /api/mapping   {mapping, pair}
   POST /api/backtest  {revenue}
   POST /api/audit     {filename, text, pair, mapping}
@@ -28,7 +35,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-import engine
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import real_backend as engine
 
 ROOT = Path(__file__).resolve().parent
 PORT = int(os.environ.get("PORT", "8000"))
@@ -85,7 +94,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/health":
             return self._json({
                 "ok": True,
-                "engine": "python-deterministic",
+                "engine": "nova-real-backend",
                 "version": engine.VERSION,
                 "uptimeSec": round(time.time() - STARTED_AT, 1),
                 "time": datetime.now(timezone.utc).isoformat(),
@@ -135,9 +144,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/refresh":
                 pair = engine.validate_pair(data.get("pair", "USD/CNH"))
-                snap = engine.pair_snapshot(pair, data.get("mapping"))
+                snap = engine.pair_snapshot(pair, data.get("mapping"), force=True)
                 snap["updatedAt"] = datetime.now().strftime("%H:%M:%S")
-                snap["source"] = "python-deterministic"
+                snap["source"] = snap.get("dataSource", "nova-real-backend")
                 return self._json(snap)
 
             if path == "/api/mapping":
