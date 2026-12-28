@@ -28,7 +28,12 @@ from .knowledge_base import (
     format_imf_macro_indicators_block,
     get_imf_macro_knowledge_entry,
 )
-from .utils import _serialize_structural_doc_payload, _tokenize, sanitize_user_query
+from .utils import (
+    _serialize_structural_doc_payload,
+    _tokenize,
+    expand_retrieval_query,
+    sanitize_user_query,
+)
 
 try:
     import faiss
@@ -313,6 +318,22 @@ def assemble_retrieved_playbooks_context(
 def _doc_matches_pair(doc: dict[str, str], pair: str) -> bool:
     applicable = doc.get("pairs", "")
     return pair in applicable or applicable == "ALL"
+
+
+def _pairs_for_query(query: str, pair: str) -> set[str]:
+    """Keep the active desk pair, and also open playbooks for currencies named in the question."""
+    pairs = {pair}
+    blob = str(query or "")
+    lowered = blob.lower()
+    if any(term in blob for term in ("欧元", "欧洲")) or any(tok in lowered for tok in ("eur", "euro")):
+        pairs.add("EUR/CNH")
+    if any(term in blob for term in ("英镑", "英国")) or any(tok in lowered for tok in ("gbp", "sterling")):
+        pairs.add("GBP/CNH")
+    if any(term in blob for term in ("港币", "港元", "联系汇率", "香港")) or "hkd" in lowered:
+        pairs.add("HKD/CNH")
+    if "美元" in blob or "usd" in lowered:
+        pairs.add("USD/CNH")
+    return pairs
 def _vector_index_ready() -> bool:
     with _rag_lock:
         kb_len = len(_FX_KNOWLEDGE_BASE)
@@ -363,27 +384,61 @@ def _compute_sparse_keyword_score(
             score += 3.0
 
     domain_boosts: dict[str, list[str]] = {
-        "hedge": ["forward_locking", "cross_border_case_amazon", "eur_vat_remittance"],
-        "forward": ["forward_locking", "policy_compliance"],
-        "locking": ["forward_locking", "policy_compliance"],
-        "macro": ["q2_2026_macro_usd", "eur_macro_q2"],
-        "q2": ["q2_2026_macro_usd", "eur_macro_q2"],
-        "amazon": ["cross_border_case_amazon"],
-        "tiktok": ["cross_border_case_tiktok"],
-        "vat": ["eur_vat_remittance"],
-        "euro": ["eur_vat_remittance", "eur_macro_q2"],
-        "eur": ["eur_vat_remittance", "eur_macro_q2"],
-        "hkd": ["hkd_peg_defense", "hkd_treasury_case"],
-        "peg": ["hkd_peg_defense"],
-        "depreciation": ["hkd_peg_defense", "hkd_treasury_case"],
-        "loss": ["forward_locking", "cross_border_case_amazon", "hkd_treasury_case"],
-        "bleeding": ["forward_locking", "cross_border_case_amazon", "hkd_treasury_case"],
+        "hedge": [
+            "derivative_forward_rollover_early_delivery",
+            "government_backed_liquidity_enhancement",
+            "net_payout_rolling_hedge_eu_vat",
+            "amazon_us_usd_payout_funnel",
+        ],
+        "forward": [
+            "derivative_forward_rollover_early_delivery",
+            "government_backed_liquidity_enhancement",
+            "year_end_bulk_conversion_risk",
+        ],
+        "locking": [
+            "derivative_forward_rollover_early_delivery",
+            "government_backed_liquidity_enhancement",
+            "net_payout_rolling_hedge_eu_vat",
+        ],
+        "lock": [
+            "derivative_forward_rollover_early_delivery",
+            "net_payout_rolling_hedge_eu_vat",
+        ],
+        "macro": ["imf_macro_inflation_base", "macro_fed_fomc_nfp_volatility_shield"],
+        "imf": ["imf_macro_inflation_base"],
+        "fomc": ["macro_fed_fomc_nfp_volatility_shield"],
+        "amazon": [
+            "amazon_us_usd_payout_funnel",
+            "amazon_eu_eur_gbp_vat_funnel",
+            "amazon_uk_gbp_vat_funnel",
+        ],
+        "tiktok": ["tiktok_settlement", "amazon_tiktok_refund_overhedging"],
+        "shopify": ["shopify_independent_gateway_funnel", "shopify_stripe_double_conversion"],
+        "vat": [
+            "net_payout_rolling_hedge_eu_vat",
+            "amazon_eu_eur_gbp_vat_funnel",
+            "amazon_uk_gbp_vat_funnel",
+        ],
+        "euro": ["amazon_eu_eur_gbp_vat_funnel", "net_payout_rolling_hedge_eu_vat"],
+        "eur": ["amazon_eu_eur_gbp_vat_funnel", "net_payout_rolling_hedge_eu_vat"],
+        "hkd": ["hongkong_offshore_lers_cips_funnel", "cross_border_payroll_window_netting"],
+        "peg": ["hongkong_offshore_lers_cips_funnel"],
+        "payout": ["amazon_us_usd_payout_funnel", "high_frequency_micro_payouts", "settlement_delay"],
+        "option": [
+            "derivative_zero_cost_collar_strategy",
+            "traditional_export_exposure_option_shield",
+        ],
+        "collar": ["derivative_zero_cost_collar_strategy"],
+        "swap": ["derivative_fx_swap_liquidity_misalignment", "uk_parent_subsidiary_currency_swap_funnel"],
+        "safe": ["compliance_safe_harbor_allowance", "compliance_safe_three_way_matching"],
+        "loss": ["high_frequency_micro_payouts", "year_end_bulk_conversion_risk"],
+        "bleeding": ["high_frequency_micro_payouts", "amazon_us_usd_payout_funnel"],
     }
     pair_doc_boost = {
-        "USD/CNH": ["q2_2026_macro_usd", "cross_border_case_amazon"],
-        "EUR/CNH": ["eur_vat_remittance", "eur_macro_q2"],
-        "HKD/CNH": ["hkd_peg_defense", "hkd_treasury_case"],
-        "GBP/CNH": ["net_payout_rolling_hedge_eu_vat", "high_frequency_micro_payouts"],
+        "USD/CNH": ["amazon_us_usd_payout_funnel", "macro_fed_fomc_nfp_volatility_shield"],
+        "EUR/CNH": ["amazon_eu_eur_gbp_vat_funnel", "net_payout_rolling_hedge_eu_vat"],
+        "HKD/CNH": ["hongkong_offshore_lers_cips_funnel", "cross_border_payroll_window_netting"],
+        "GBP/CNH": ["amazon_uk_gbp_vat_funnel", "net_payout_rolling_hedge_eu_vat"],
     }
 
     for kw, ids in domain_boosts.items():
@@ -398,25 +453,34 @@ def _compute_sparse_keyword_score(
         if pair_ccy in tags or pair_ccy in doc_tokens:
             score += 2.0
 
-    if "amazon" in q_lower and doc["id"] == "cross_border_case_amazon":
+    if "amazon" in q_lower and doc["id"] in (
+        "amazon_us_usd_payout_funnel",
+        "amazon_eu_eur_gbp_vat_funnel",
+        "amazon_uk_gbp_vat_funnel",
+    ):
         score += 3.0
     if any(p in q_lower for p in ("losing money", "bleed", "bleeding", "stop bleeding")):
-        if doc["id"] in ("forward_locking", "cross_border_case_amazon", "hkd_treasury_case"):
+        if doc["id"] in ("high_frequency_micro_payouts", "amazon_us_usd_payout_funnel"):
             score += 5.0
     if pair == "EUR/CNH" and any(w in q_lower for w in ("vat", "euro", "europe")):
-        if doc["id"] == "eur_vat_remittance":
+        if doc["id"] in ("amazon_eu_eur_gbp_vat_funnel", "net_payout_rolling_hedge_eu_vat"):
             score += 6.0
     if pair == "GBP/CNH" and any(w in q_lower for w in ("vat", "uk", "gbp", "british", "pound", "amazon")):
-        if doc["id"] == "net_payout_rolling_hedge_eu_vat":
+        if doc["id"] in ("amazon_uk_gbp_vat_funnel", "net_payout_rolling_hedge_eu_vat"):
             score += 6.0
     if pair == "HKD/CNH" and any(w in q_lower for w in ("peg", "hkd", "hong kong", "depreciation")):
-        if doc["id"] == "hkd_peg_defense":
+        if doc["id"] == "hongkong_offshore_lers_cips_funnel":
             score += 6.0
-    if any(z in query for z in ("锁汇", "远期", "结售汇")) and doc["id"] == "forward_locking":
+    if any(z in query for z in ("锁汇", "远期", "结售汇", "套保", "套期保值")) and doc["id"] in (
+        "derivative_forward_rollover_early_delivery",
+        "government_backed_liquidity_enhancement",
+        "net_payout_rolling_hedge_eu_vat",
+    ):
         score += 6.0
     if any(z in query for z in ("亏损", "对冲")) and doc["id"] in (
-        "forward_locking",
-        "cross_border_case_amazon",
+        "high_frequency_micro_payouts",
+        "amazon_us_usd_payout_funnel",
+        "derivative_forward_rollover_early_delivery",
     ):
         score += 4.0
 
@@ -439,6 +503,7 @@ def _simple_semantic_search(
     if not query:
         return _repository_fallback(pair, top_k)
 
+    search_query = expand_retrieval_query(query)
     _ensure_vector_index()
     if not _vector_index_ready():
         return _repository_fallback(pair, top_k)
@@ -446,7 +511,7 @@ def _simple_semantic_search(
     try:
         model = load_embedding_model()
         q_emb = model.encode(
-            [query],
+            [search_query],
             convert_to_numpy=True,
             show_progress_bar=False,
         ).astype(np.float32)
@@ -459,20 +524,50 @@ def _simple_semantic_search(
         if vector_scores.size == 0:
             return _repository_fallback(pair, top_k)
 
-        q_tokens = _tokenize(query)
+        q_tokens = _tokenize(search_query)
         scored: list[tuple[float, dict[str, str]]] = []
 
         with _rag_lock:
             corpus_snapshot = list(_indexed_docs_corpus)
 
+        eligible_pairs = _pairs_for_query(query, pair)
         for idx, vector_score in enumerate(vector_scores):
             if idx >= len(corpus_snapshot):
                 break
             doc = corpus_snapshot[int(idx)]
-            if not _doc_matches_pair(doc, pair):
+            if not any(_doc_matches_pair(doc, candidate) for candidate in eligible_pairs):
                 continue
 
-            keyword_score = _compute_sparse_keyword_score(query, q_tokens, doc, pair)
+            keyword_score = _compute_sparse_keyword_score(search_query, q_tokens, doc, pair)
+            if any(term in query for term in ("锁汇", "远期", "结售汇", "套保", "套期保值")) and doc["id"] in (
+                "derivative_forward_rollover_early_delivery",
+                "government_backed_liquidity_enhancement",
+            ):
+                keyword_score += 6.0
+            if any(term in query for term in ("回款", "收款", "敞口")) and "payout" in str(doc.get("tags", "")):
+                keyword_score += 3.0
+            if any(term in query for term in ("增值税", "VAT", "vat")) and "vat" in str(doc.get("tags", "")).lower():
+                keyword_score += 4.0
+            if any(term in query for term in ("期权", "领口")) and "option" in str(doc.get("tags", "")).lower():
+                keyword_score += 3.0
+            if any(term in query for term in ("掉期",)) and "swap" in str(doc.get("tags", "")).lower():
+                keyword_score += 4.0
+            if any(term in query for term in ("美联储", "降息", "加息")) and doc["id"] == "macro_fed_fomc_nfp_volatility_shield":
+                keyword_score += 6.0
+            if any(term in query for term in ("港币", "港元", "联系汇率")) and doc["id"] in (
+                "hongkong_offshore_lers_cips_funnel",
+                "cross_border_payroll_window_netting",
+            ):
+                keyword_score += 8.0
+            if any(term in query for term in ("欧元", "欧洲")) and doc["id"] in (
+                "amazon_eu_eur_gbp_vat_funnel",
+                "net_payout_rolling_hedge_eu_vat",
+            ):
+                keyword_score += 5.0
+            if "亚马逊" in query and "欧元" in query and doc["id"] == "amazon_eu_eur_gbp_vat_funnel":
+                keyword_score += 6.0
+            if any(term in query for term in ("英镑", "英国")) and doc["id"] == "amazon_uk_gbp_vat_funnel":
+                keyword_score += 18.0
             final_score = float(vector_score) + keyword_score * 0.15
             scored.append((final_score, doc))
 
@@ -493,3 +588,44 @@ def retrieve_knowledge(
 ) -> list[dict[str, Any]]:
     """Semantic knowledge retrieval with scored documents for risk weighting."""
     return _simple_semantic_search(query, pair=pair, top_k=top_k)
+
+
+def retrieval_match_stats(query: str, pair: str = DEFAULT_PAIR) -> dict[str, Any]:
+    """Return dense cosine and hybrid retrieval strength for query classification."""
+    query = sanitize_user_query(query)
+    search_query = expand_retrieval_query(query)
+    stats: dict[str, Any] = {
+        "query": query,
+        "search_query": search_query,
+        "max_dense": 0.0,
+        "top_hybrid": 0.0,
+        "docs": [],
+        "index_ready": False,
+    }
+    if not query:
+        return stats
+    _ensure_vector_index()
+    if not _vector_index_ready():
+        return stats
+    stats["index_ready"] = True
+    try:
+        model = load_embedding_model()
+        q_emb = model.encode(
+            [search_query],
+            convert_to_numpy=True,
+            show_progress_bar=False,
+        ).astype(np.float32)
+        if FAISS_AVAILABLE:
+            faiss.normalize_L2(q_emb)
+        else:
+            _l2_normalize_inplace(q_emb)
+        vector_scores = _dense_vector_scores(q_emb)
+        if vector_scores.size:
+            stats["max_dense"] = round(float(vector_scores.max()), 4)
+        docs = _simple_semantic_search(query, pair=pair, top_k=3)
+        stats["docs"] = docs
+        if docs:
+            stats["top_hybrid"] = float(docs[0].get("score") or 0.0)
+    except Exception:
+        return stats
+    return stats

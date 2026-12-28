@@ -80,6 +80,7 @@ const I18N = {
     auditExposure: '敞口金额', auditTenor: '结算账期', auditMargin: '毛利率', auditRec: '建议远期套保',
     auditDone: '解析完成 · 已生成确定性审计结果', auditDays: '天',
     auditSimNote: '演示模式：结果基于文件名与货币对模拟', auditParsedNote: '已从文件文本中提取字段',
+    auditCnh: 'CNH 风险敞口', auditAiReview: 'AI 合同审阅',
 
     copilotTitle: '口语化外汇助手', copilotSub: '结合实时行情、宏观锚与知识库的 RAG 问答',
     fabLabel: '打开外汇助手', fabCollapse: '收起外汇助手', resizeLabel: '拖拽调整聊天框大小', resizeTitle: '拖拽调整大小', btnClose: '关闭', chartSwipe: '左右滑动查看完整图表', tableSwipe: '左右滑动查看全部指标',
@@ -94,7 +95,14 @@ const I18N = {
     replyGeneral: '{pair} 综合得分 {score}（{rating}），建议套保比例 {ratio}%。当前即期 {spot}，MA5 {ma5}。如需精确执行单，请直接说出回款金额，例如「下个月有 100 万美元回款」。',
     ticketTitle: '执行单', ticketExposure: '敞口金额', ticketHedgeRatio: '套保比例', ticketLock: '建议锁定', ticketOpen: '保留敞口', ticketCny: '隐含 CNH',
     playbooksLabel: '命中的知识库手册',
+    intentGreeting: '问候',
+    intentCapability: '能力说明',
+    intentIrrelevant: '无关问题',
+    intentAdjacentFinance: '邻近金融问题',
+    intentKbInsufficient: '知识库信息不足',
     playbook1: '增值税与净回款管理', playbook2: '远期锁定执行手册', playbook3: '联系汇率压力与离岸流动性',
+    chatThinking: '正在结合实时行情与知识库生成答复…',
+    aiNarrativeLabel: 'AI 解读', knowledgeReasonLabel: '知识库推理',
 
     btEyebrow: '组合风险 · 量化评估', btTitle: '策略回测',
     btSub: '180 天动态叠加策略对比：无套保基准 vs NOVA 多因子动态套保',
@@ -119,6 +127,8 @@ const I18N = {
     mapPreview: '当前映射预览', mapPreviewText: '综合得分 {score} → 预览套保比例 {ratio}%',
     btnReset: '恢复默认', btnApply: '应用映射',
     whyText: '综合得分 = 35% 市场 + 25% 宏观 + 25% 政策 + 15% 知识。市场分来自均线与布林带位置；宏观分来自 IMF 通胀与 GDP 差；政策分来自 CFETS 中间价与美债 10Y；知识分来自财政部手册库检索。确定性引擎给出最终分数，AI 仅做解读。',
+    whyBackend: '后端评分说明',
+    whyAi: 'AI 风险叙述',
     whyFinal: '综合得分',
     toastRefresh: '已刷新 {pair} 实时快照',
     toastIngest: '已拉取 {source} · 已缓存',
@@ -175,6 +185,7 @@ const I18N = {
     auditExposure: 'Exposure', auditTenor: 'Settlement Horizon', auditMargin: 'Gross Margin', auditRec: 'Rec. Forward Hedge',
     auditDone: 'Parsed · deterministic audit result ready', auditDays: 'days',
     auditSimNote: 'Demo mode: result simulated from filename and pair', auditParsedNote: 'Fields extracted from document text',
+    auditCnh: 'CNH at risk', auditAiReview: 'AI contract review',
 
     copilotTitle: 'Colloquial FX Risk Copilot', copilotSub: 'RAG Q&A grounded in live desk, macro anchors and the playbook library',
     fabLabel: 'Open FX Copilot', fabCollapse: 'Collapse FX Copilot', resizeLabel: 'Drag to resize chat panel', resizeTitle: 'Drag to resize', btnClose: 'Close', chartSwipe: 'Swipe to view the full chart', tableSwipe: 'Swipe to see all metrics',
@@ -189,7 +200,14 @@ const I18N = {
     replyGeneral: '{pair} composite score {score} ({rating}) → recommended hedge ratio {ratio}%. Spot {spot} · MA5 {ma5}. For a precise execution ticket, state your payout size — e.g. “1 million USD payout next month”.',
     ticketTitle: 'EXECUTION TICKET', ticketExposure: 'Exposure', ticketHedgeRatio: 'Hedge Ratio', ticketLock: 'Forward Lock', ticketOpen: 'Keep Unhedged', ticketCny: 'Implied CNH',
     playbooksLabel: 'Retrieved playbooks',
+    intentGreeting: 'Greeting',
+    intentCapability: 'Capability',
+    intentIrrelevant: 'Out of scope',
+    intentAdjacentFinance: 'Nearby finance',
+    intentKbInsufficient: 'Knowledge base insufficient',
     playbook1: 'VAT & Net Payout Management', playbook2: 'Forward Lock Execution Playbook', playbook3: 'Peg Stress & CNH Liquidity',
+    chatThinking: 'Generating a reply from live desk data and the playbook library…',
+    aiNarrativeLabel: 'AI interpretation', knowledgeReasonLabel: 'Knowledge reasoning',
 
     btEyebrow: 'PORTFOLIO RISK · QUANT EVALUATION', btTitle: 'Strategy Backtest',
     btSub: '180-day comparison: unhedged benchmark vs NOVA multi-factor dynamic overlay',
@@ -214,6 +232,8 @@ const I18N = {
     mapPreview: 'Current mapping preview', mapPreviewText: 'Composite score {score} → preview hedge ratio {ratio}%',
     btnReset: 'Reset Defaults', btnApply: 'Apply Mapping',
     whyText: 'Composite = 35% Market + 25% Macro + 25% Policy + 15% Knowledge. Market uses MA / Bollinger positioning; Macro uses IMF inflation & GDP spreads; Policy uses CFETS parity and US 10Y yield; Knowledge uses treasury playbook retrieval. The deterministic engine sets the score; AI only interprets.',
+    whyBackend: 'Backend score explanation',
+    whyAi: 'AI risk narrative',
     whyFinal: 'Composite Score',
     toastRefresh: 'Refreshed {pair} live snapshot',
     toastIngest: 'Pulled {source} · cached',
@@ -293,6 +313,7 @@ const state = {
   provider: 'openai',
   apiKey: '',
   enterprise: false,
+  llmEnhanced: false,
   updated: '12:42:08',
   mapping: { applied: { ...DEFAULT_MAP }, temp: { ...DEFAULT_MAP } },
   chats: {},
@@ -309,10 +330,10 @@ function t(key, vars) {
 }
 
 /* ────────────────────────── Backend bridge (Python API) ────────────────────────── */
-const backend = { online: false, version: null, engine: null };
+const backend = { online: false, version: null, engine: null, ready: null };
 let BT_DATA = null;
 
-async function apiFetch(path, options = {}, timeoutMs = 4500) {
+async function apiFetch(path, options = {}, timeoutMs = 20000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
@@ -323,8 +344,23 @@ async function apiFetch(path, options = {}, timeoutMs = 4500) {
     clearTimeout(timer);
   }
 }
-const apiGet = (path) => apiFetch(path);
-const apiPost = (path, body) => apiFetch(path, { method: 'POST', body: JSON.stringify(body || {}) });
+const apiGet = (path, timeoutMs) => apiFetch(path, {}, timeoutMs);
+const apiPost = (path, body, timeoutMs) => apiFetch(path, { method: 'POST', body: JSON.stringify(body || {}) }, timeoutMs);
+
+function deskRequest() {
+  return {
+    pair: state.pair,
+    mapping: state.mapping.applied,
+    apiKey: state.apiKey,
+    provider: state.provider,
+    grossSales: Math.max(0, parseFloat(($('#grossInput') || {}).value) || 10000),
+    vatRate: parseFloat(($('#vatSlider') || {}).value) || 20,
+  };
+}
+
+function llmTimeout(baseMs, aiMs) {
+  return state.apiKey ? aiMs : baseMs;
+}
 
 function applyBootstrap(data) {
   if (!data || !data.pairs) return;
@@ -347,6 +383,9 @@ function applyBootstrap(data) {
     });
     if (src.scores) dst.scores = { ...src.scores };
     if (src.candles) SERIES[key] = { candles: src.candles, low30: src.low30, high30: src.high30 };
+    if (src.riskScoreExplanation) dst.riskScoreExplanation = src.riskScoreExplanation;
+    if (src.aiRiskNarrative) dst.aiRiskNarrative = src.aiRiskNarrative;
+    if (src.hedgeRatio !== undefined) dst.hedgeRatio = src.hedgeRatio;
   });
   if (data.backtest) {
     BT_DATA = data.backtest;
@@ -354,14 +393,53 @@ function applyBootstrap(data) {
   }
 }
 
+function applyPairSnapshot(src) {
+  if (!src || !src.pair || !PAIRS[src.pair]) return;
+  const dst = PAIRS[src.pair];
+  ['spot', 'change', 'ma5', 'ma30', 'boll', 'rsi', 'macd', 'dec', 'baseCcy', 'symbol', 'vat'].forEach((f) => {
+    if (src[f] !== undefined) dst[f] = src[f];
+  });
+  if (src.scores) dst.scores = { ...src.scores };
+  if (src.candles) SERIES[src.pair] = { candles: src.candles, low30: src.low30, high30: src.high30 };
+  if (src.riskScoreExplanation) dst.riskScoreExplanation = src.riskScoreExplanation;
+  dst.aiRiskNarrative = src.aiRiskNarrative || '';
+  if (src.hedgeRatio !== undefined) dst.hedgeRatio = src.hedgeRatio;
+  if (src.llmEnhanced) state.llmEnhanced = true;
+}
+
+async function refreshDeskFromBackend() {
+  if (!backend.online) return null;
+  try {
+    const res = await apiPost('/api/refresh', deskRequest(), llmTimeout(30000, 120000));
+    if (res && res.pair) applyPairSnapshot(res);
+    if (res && res.updatedAt) {
+      state.updated = res.updatedAt;
+      const el = $('#updatedTime');
+      if (el) el.textContent = res.updatedAt;
+    }
+    if (res && !res.llmEnhanced && !state.apiKey) state.llmEnhanced = false;
+    renderSidebar();
+    renderDesk();
+    renderWhyFormula();
+    return res;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function initBackend() {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return; // file:// → local engine
   try {
-    const data = await apiGet('/api/bootstrap');
+    const data = await apiGet('/api/bootstrap', 60000);
     applyBootstrap(data);
   } catch (e) {
     backend.online = false;
   }
+}
+
+function ensureBackendReady() {
+  if (!backend.ready) backend.ready = initBackend();
+  return backend.ready;
 }
 
 /* ────────────────────────── Derived data ────────────────────────── */
@@ -777,7 +855,7 @@ function renderDesk() {
   $('#dataSourceLabel').textContent = t(backend.online ? 'dataSourceBackend' : 'dataSourceFallback');
   $('#updatedTime').textContent = state.updated;
   const modeBadge = $('#modeBadge');
-  const useAi = state.apiKey.length > 0;
+  const useAi = state.llmEnhanced;
   modeBadge.classList.toggle('ai', useAi || backend.online);
   modeBadge.querySelector('span').textContent = t(useAi ? 'modeAi' : backend.online ? 'modeBackend' : 'modeLocal');
 
@@ -874,7 +952,21 @@ function renderAudit() {
   $('#audTenor').textContent = `${a.days} ${t('auditDays')}`;
   $('#audMargin').textContent = `${a.margin}%`;
   $('#audRec').textContent = `${a.ratio}%`;
-  $('#auditNote').textContent = t(a.simulated ? 'auditSimNote' : 'auditParsedNote');
+  const extra = [];
+  if (a.cnhAtRisk) extra.push(`${t('auditCnh')}: ¥${Math.round(a.cnhAtRisk).toLocaleString('en-US')}`);
+  if (a.extractionMode) extra.push(a.extractionMode);
+  extra.push(t(a.simulated ? 'auditSimNote' : 'auditParsedNote'));
+  if (a.summary) extra.push(String(a.summary).replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim());
+  if (a.aiContractReview) {
+    const review = a.aiContractReview;
+    const bits = [review.executive_summary, review.risk_review, review.settlement_analysis].filter(Boolean);
+    if (Array.isArray(review.hedge_recommendations) && review.hedge_recommendations.length) {
+      bits.push(review.hedge_recommendations.join(' · '));
+    }
+    if (bits.length) extra.push(`${t('auditAiReview')}: ${bits.join(' ')}`);
+  }
+  $('#auditNote').textContent = extra.join('\n');
+  $('#auditNote').style.whiteSpace = 'pre-line';
 }
 
 function metricRow(m, rev) {
@@ -1270,11 +1362,31 @@ function messageHTML(msg) {
   if (msg.kind === 'welcome') {
     return `<div class="msg assistant"><div class="avatar">N</div><div class="bubble"><p>${esc(t('chatWelcome1', { pair: state.pair }))}</p><p>${esc(t('chatWelcome2'))}</p></div></div>`;
   }
+  if (msg.intent === 'pending') {
+    return `<div class="msg assistant"><div class="avatar">N</div><div class="bubble"><p>${esc(msg.answer || t('chatThinking'))}</p></div></div>`;
+  }
   const p = PAIRS[state.pair];
   const score = finalScore(state.pair).toFixed(1);
   const rating = t('rating' + cap(ratingOf(finalScore(state.pair))));
   const ratio = msg.ticket ? msg.ticket.ratio : activeHedge(state.pair);
+  const intent = msg.intent || 'fx_in_scope';
+  const classified = intent !== 'fx_in_scope';
+  const intentKey = {
+    greeting: 'intentGreeting',
+    capability: 'intentCapability',
+    irrelevant: 'intentIrrelevant',
+    adjacent_finance: 'intentAdjacentFinance',
+    kb_insufficient: 'intentKbInsufficient',
+  }[intent];
   let html = '';
+  if (classified) {
+    if (intentKey) html += `<p class="intent-chip">${esc(t(intentKey))}</p>`;
+    if (msg.answer) {
+      const clean = String(msg.answer).replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim();
+      if (clean) html += `<div class="real-answer">${esc(clean)}</div>`;
+    }
+    return `<div class="msg assistant"><div class="avatar">N</div><div class="bubble">${html}</div></div>`;
+  }
   if (msg.ticket) {
     const tk = msg.ticket;
     html += `<p>${esc(t('replyTicketIntro', { pair: state.pair, score, rating, ratio }))}</p>`;
@@ -1297,7 +1409,15 @@ function messageHTML(msg) {
     const clean = String(msg.answer).replace(/\*\*/g, '').replace(/^#+\s*/gm, '').trim();
     if (clean) html += `<div class="real-answer">${esc(clean)}</div>`;
   }
-  html += `<div class="playbook-tags"><span class="tag-chip">${esc(t('playbook1'))}</span><span class="tag-chip">${esc(t('playbook2'))}</span><span class="tag-chip">${esc(t('playbook3'))}</span></div>`;
+  if (msg.knowledgeReasoning) {
+    const kr = msg.knowledgeReasoning;
+    const bits = [kr.executive_summary, ...(kr.primary_risks || []), ...(kr.mitigations || [])].filter(Boolean);
+    if (bits.length) html += `<div class="real-answer"><b>${esc(t('knowledgeReasonLabel'))}</b>\n${esc(bits.join('\n'))}</div>`;
+  }
+  const books = Array.isArray(msg.playbooks) && msg.playbooks.length ? msg.playbooks : [];
+  if (books.length) {
+    html += `<div class="playbook-tags">${books.map((doc) => `<span class="tag-chip">${esc(doc.title || doc.id || '')}</span>`).join('')}</div>`;
+  }
   return `<div class="msg assistant"><div class="avatar">N</div><div class="bubble">${html}</div></div>`;
 }
 
@@ -1328,21 +1448,34 @@ async function sendChat(text) {
   const pairKey = state.pair;
   const msgs = getChat(pairKey);
   msgs.push({ role: 'user', text: clean });
-  state.enterprise = true;
   let ticket = null;
   let chatAnswer = '';
+  let playbooks = [];
+  let knowledgeReasoning = null;
+  let intent = 'fx_in_scope';
+  await ensureBackendReady();
   if (backend.online) {
+    msgs.push({ role: 'assistant', kind: 'reply', ticket: null, answer: t('chatThinking'), intent: 'pending' });
+    if (state.pair === pairKey) renderChat();
     try {
-      const res = await apiPost('/api/chat', { message: clean, pair: pairKey, mapping: state.mapping.applied });
+      const res = await apiPost('/api/chat', { message: clean, ...deskRequest(), pair: pairKey }, llmTimeout(30000, 120000));
       ticket = res && res.ticket ? { ...res.ticket } : null;
       chatAnswer = res && res.answer ? String(res.answer) : '';
+      playbooks = Array.isArray(res && res.playbooks) ? res.playbooks : [];
+      knowledgeReasoning = res && res.aiKnowledgeReasoning ? res.aiKnowledgeReasoning : null;
+      intent = res && res.intent ? String(res.intent) : 'fx_in_scope';
+      if (intent === 'fx_in_scope') state.enterprise = true;
+      if (res && res.scores) PAIRS[pairKey].scores = { ...PAIRS[pairKey].scores, ...res.scores };
+      if (res && res.riskExplanation) PAIRS[pairKey].riskScoreExplanation = res.riskExplanation;
+      if (res && res.llmEnhanced) state.llmEnhanced = true;
     } catch (e) {
       ticket = localTicket(clean);
     }
+    msgs.pop();
   } else {
     ticket = localTicket(clean);
   }
-  msgs.push({ role: 'assistant', kind: 'reply', ticket, answer: chatAnswer || '' });
+  msgs.push({ role: 'assistant', kind: 'reply', ticket, answer: chatAnswer || '', playbooks, knowledgeReasoning, intent });
   if (state.pair === pairKey) {
     renderChat();
     renderDesk();
@@ -1366,6 +1499,18 @@ function renderSources() {
 
 function renderWhyFormula() {
   const p = PAIRS[state.pair];
+  const whyBackend = $('#whyBackend');
+  const whyAi = $('#whyAi');
+  if (whyBackend) {
+    const text = String(p.riskScoreExplanation || '').replace(/\*\*/g, '').trim();
+    whyBackend.textContent = text;
+    whyBackend.style.display = text ? '' : 'none';
+  }
+  if (whyAi) {
+    const text = String(p.aiRiskNarrative || '').replace(/\*\*/g, '').trim();
+    whyAi.textContent = text;
+    whyAi.style.display = text ? '' : 'none';
+  }
   const rows = [
     { key: 'market', label: t('dimMarket'), weight: WEIGHTS.market, val: p.scores.market },
     { key: 'macro', label: t('dimMacro'), weight: WEIGHTS.macro, val: p.scores.macro },
@@ -1468,12 +1613,33 @@ function handleAuditFile(file) {
     renderAudit();
     toast(t('toastAudit', { name: file.name }));
   };
-  const sendBackend = async (text) => {
+  const sendBackend = async (text, fileBase64) => {
+    await ensureBackendReady();
     if (!backend.online) return false;
     try {
-      const res = await apiPost('/api/audit', { filename: file.name, text: text || '', pair: state.pair, mapping: state.mapping.applied });
+      const res = await apiPost('/api/audit', {
+        filename: file.name,
+        text: text || '',
+        fileBase64: fileBase64 || '',
+        pair: state.pair,
+        mapping: state.mapping.applied,
+        apiKey: state.apiKey,
+        provider: state.provider,
+      }, llmTimeout(30000, 90000));
       if (!res || typeof res.notional !== 'number') return false;
-      state.audit = { name: res.name || file.name, notional: res.notional, days: res.days, margin: res.margin, ratio: res.ratio, simulated: !!res.simulated };
+      state.audit = {
+        name: res.name || file.name,
+        notional: res.notional,
+        days: res.days,
+        margin: res.margin,
+        ratio: res.ratio,
+        simulated: !!res.simulated,
+        summary: res.summary || '',
+        extractionMode: res.extractionMode || '',
+        cnhAtRisk: res.cnhAtRisk || 0,
+        aiContractReview: res.aiContractReview || null,
+      };
+      if (res.llmEnhanced) state.llmEnhanced = true;
       renderAudit();
       toast(t('toastAudit', { name: state.audit.name }));
       return true;
@@ -1500,8 +1666,16 @@ function handleAuditFile(file) {
     reader.onerror = () => finalizeLocal(null);
     reader.readAsText(file);
   } else if (backend.online) {
-    // PDF or other binary formats: let the Python backend run the deterministic audit
-    sendBackend('').then((ok) => { if (!ok) finalizeLocal(null); });
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const bytes = new Uint8Array(reader.result || []);
+      let binary = '';
+      bytes.forEach((b) => { binary += String.fromCharCode(b); });
+      const ok = await sendBackend('', btoa(binary));
+      if (!ok) finalizeLocal(null);
+    };
+    reader.onerror = () => finalizeLocal(null);
+    reader.readAsArrayBuffer(file);
   } else {
     finalizeLocal(null);
   }
@@ -1561,21 +1735,36 @@ function bindEvents() {
   $('#grossInput').addEventListener('change', (e) => {
     const v = Math.max(0, parseFloat(e.target.value) || 0);
     e.target.value = v;
+    if (backend.online) refreshDeskFromBackend();
   });
   $('#vatSlider').addEventListener('input', (e) => { $('#vatValue').textContent = e.target.value + '%'; });
+  $('#vatSlider').addEventListener('change', () => { if (backend.online) refreshDeskFromBackend(); });
   $('#providerSeg').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     state.provider = b.dataset.provider;
     $$('#providerSeg button').forEach((x) => x.classList.toggle('active', x === b));
+    if (backend.online && state.apiKey) refreshDeskFromBackend();
+  });
+  $('#apiKey').addEventListener('change', (e) => {
+    state.apiKey = e.target.value.trim();
+    if (!state.apiKey) state.llmEnhanced = false;
+    renderDesk();
+    if (backend.online) refreshDeskFromBackend();
   });
   $('#apiKey').addEventListener('input', (e) => {
     state.apiKey = e.target.value.trim();
-    const badge = $('#modeBadge');
-    badge.classList.toggle('ai', state.apiKey.length > 0 || backend.online);
-    badge.querySelector('span').textContent = t(state.apiKey.length > 0 ? 'modeAi' : backend.online ? 'modeBackend' : 'modeLocal');
+    if (!state.apiKey) state.llmEnhanced = false;
+    renderDesk();
   });
-  $$('[data-ingest]').forEach((b) => b.addEventListener('click', () => {
+  $$('[data-ingest]').forEach((b) => b.addEventListener('click', async () => {
     const label = b.textContent.trim();
+    if (backend.online) {
+      try {
+        if (b.dataset.ingest === 'snapshot') await refreshDeskFromBackend();
+        else await apiGet('/api/macro', 30000);
+        await refreshDeskFromBackend();
+      } catch (e) { /* keep the toast even if a feed is slow */ }
+    }
     toast(t('toastIngest', { source: label }));
     state.updated = nowTime();
     $('#updatedTime').textContent = state.updated;
@@ -1587,11 +1776,7 @@ function bindEvents() {
     $('#updatedTime').textContent = state.updated;
     renderSidebar();
     renderDesk();
-    if (backend.online) {
-      apiPost('/api/refresh', { pair: state.pair, mapping: state.mapping.applied })
-        .then((res) => { if (res && res.updatedAt) { state.updated = res.updatedAt; $('#updatedTime').textContent = res.updatedAt; } })
-        .catch(() => {});
-    }
+    if (backend.online) refreshDeskFromBackend();
     toast(t('toastRefresh', { pair: state.pair }));
   });
 
@@ -1683,9 +1868,40 @@ function bindEvents() {
     e.preventDefault(); dz.classList.remove('drag');
     if (e.dataTransfer.files && e.dataTransfer.files[0]) handleAuditFile(e.dataTransfer.files[0]);
   });
-  $('#btnTrySample').addEventListener('click', (e) => {
+  $('#btnTrySample').addEventListener('click', async (e) => {
     e.stopPropagation();
-    state.audit = { name: `nova_invoice_sample_${state.pair.replace('/', '_')}.txt`, notional: 1250000, days: 90, margin: 14, ratio: activeHedge(state.pair), simulated: true };
+    const name = `nova_invoice_sample_${state.pair.replace('/', '_')}.txt`;
+    if (backend.online) {
+      try {
+        const res = await apiPost('/api/audit', {
+          filename: name,
+          text: sampleInvoiceText(),
+          pair: state.pair,
+          mapping: state.mapping.applied,
+          apiKey: state.apiKey,
+          provider: state.provider,
+        }, llmTimeout(30000, 90000));
+        if (res && typeof res.notional === 'number') {
+          state.audit = {
+            name: res.name || name,
+            notional: res.notional,
+            days: res.days,
+            margin: res.margin,
+            ratio: res.ratio,
+            simulated: !!res.simulated,
+            summary: res.summary || '',
+            extractionMode: res.extractionMode || '',
+            cnhAtRisk: res.cnhAtRisk || 0,
+            aiContractReview: res.aiContractReview || null,
+          };
+          if (res.llmEnhanced) state.llmEnhanced = true;
+          renderAudit();
+          toast(t('toastAudit', { name: state.audit.name }));
+          return;
+        }
+      } catch (err) { /* fall through to local sample */ }
+    }
+    state.audit = { name, notional: 1250000, days: 90, margin: 14, ratio: activeHedge(state.pair), simulated: true };
     renderAudit();
     toast(t('toastAudit', { name: state.audit.name }));
   });
@@ -1744,7 +1960,7 @@ async function boot() {
   if (DESKTOP_MQ.matches && !params.get('demo') && params.get('chat') !== '0') {
     openChat({ focus: false });
   }
-  await initBackend();
+  await ensureBackendReady();
   if (backend.online) {
     renderSources();
     renderSidebar();

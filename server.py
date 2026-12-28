@@ -16,11 +16,12 @@ API
   GET  /api/bootstrap
   GET  /api/desk?pair=USD/CNH
   GET  /api/sources
-  POST /api/refresh   {pair, mapping}
+  GET  /api/macro
+  POST /api/refresh   {pair, mapping, apiKey, provider, grossSales, vatRate}
   POST /api/mapping   {mapping, pair}
   POST /api/backtest  {revenue}
-  POST /api/audit     {filename, text, pair, mapping}
-  POST /api/chat      {message, pair, mapping}
+  POST /api/audit     {filename, text, fileBase64, pair, mapping, apiKey, provider}
+  POST /api/chat      {message, pair, mapping, apiKey, provider, grossSales, vatRate}
 """
 
 from __future__ import annotations
@@ -108,10 +109,15 @@ class Handler(BaseHTTPRequestHandler):
                 pair = engine.validate_pair((qs.get("pair") or ["USD/CNH"])[0])
             except KeyError as exc:
                 return self._json({"error": str(exc)}, 400)
-            return self._json(engine.pair_snapshot(pair))
+            gross = (qs.get("grossSales") or [None])[0]
+            vat = (qs.get("vatRate") or [None])[0]
+            return self._json(engine.pair_snapshot(pair, gross_sales=gross, vat_rate=vat))
 
         if path == "/api/sources":
             return self._json({"sources": engine.SOURCES})
+
+        if path == "/api/macro":
+            return self._json(engine.macro_snapshot())
 
         # static
         return self._serve_static(path)
@@ -144,7 +150,15 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/api/refresh":
                 pair = engine.validate_pair(data.get("pair", "USD/CNH"))
-                snap = engine.pair_snapshot(pair, data.get("mapping"), force=True)
+                snap = engine.pair_snapshot(
+                    pair,
+                    data.get("mapping"),
+                    force=True,
+                    api_key=data.get("apiKey"),
+                    provider=data.get("provider"),
+                    gross_sales=data.get("grossSales"),
+                    vat_rate=data.get("vatRate"),
+                )
                 snap["updatedAt"] = datetime.now().strftime("%H:%M:%S")
                 snap["source"] = snap.get("dataSource", "nova-real-backend")
                 return self._json(snap)
@@ -169,6 +183,9 @@ class Handler(BaseHTTPRequestHandler):
                     str(data.get("text") or ""),
                     data.get("pair", "USD/CNH"),
                     data.get("mapping"),
+                    file_base64=data.get("fileBase64"),
+                    api_key=data.get("apiKey"),
+                    provider=data.get("provider"),
                 ))
 
             if path == "/api/chat":
@@ -176,13 +193,23 @@ class Handler(BaseHTTPRequestHandler):
                     str(data.get("message") or ""),
                     data.get("pair", "USD/CNH"),
                     data.get("mapping"),
+                    api_key=data.get("apiKey"),
+                    provider=data.get("provider"),
+                    gross_sales=data.get("grossSales"),
+                    vat_rate=data.get("vatRate"),
                 ))
 
             return self._json({"error": "Unknown endpoint", "path": path}, 404)
         except KeyError as exc:
             return self._json({"error": str(exc)}, 400)
         except Exception as exc:  # keep the API alive on unexpected input
-            return self._json({"error": "Internal error", "detail": str(exc)}, 500)
+            detail = str(exc)
+            try:
+                from llm_service import mask_secrets_in_text
+                detail = mask_secrets_in_text(detail)
+            except Exception:
+                pass
+            return self._json({"error": "Internal error", "detail": detail}, 500)
 
 
 def main() -> None:

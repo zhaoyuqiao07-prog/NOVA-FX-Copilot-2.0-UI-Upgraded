@@ -45,6 +45,7 @@ backend/                       Original NOVA backend package (verbatim from zip)
 risk_constants.py              Original hedge-ratio mapping constants
 knowledge_llm_intelligence.py  Original AI treasury intelligence layer
 llm_service.py                 Original optional OpenAI enhancement layer
+nova_response.py               Dual-mode local / AI narrative router
 requirements.txt               Python dependencies for the real backend
 ```
 
@@ -70,6 +71,7 @@ Without a Python server (for example, opening `index.html` directly as `file://`
 | GET | `/api/bootstrap` | Initial payload: pairs, candles, weights, default map, backtest |
 | GET | `/api/desk?pair=USD/CNH` | Snapshot for one currency pair |
 | GET | `/api/sources` | Data sources list |
+| GET | `/api/macro` | IMF, CFETS and US 10Y anchors from the real backend |
 | POST | `/api/refresh` | Refresh snapshot from the real backend |
 | POST | `/api/mapping` | Apply risk appetite mapping via `risk_constants` |
 | POST | `/api/backtest` | Recompute 180-day backtest via `advanced_quantitative_analysis` |

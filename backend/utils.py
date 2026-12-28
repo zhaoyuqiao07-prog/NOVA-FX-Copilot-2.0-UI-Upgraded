@@ -102,13 +102,74 @@ _CROSS_LANG_MAPPING: dict[str, list[str]] = {
     "汇率": ["macro", "spot", "trend"],
     "港币": ["hkd", "peg", "depreciation"],
     "港元": ["hkd", "peg", "depreciation"],
+    "联系汇率": ["hkd", "peg", "lers", "hong kong"],
+    "联系汇率制": ["hkd", "peg", "lers", "hong kong"],
     "欧元": ["eur", "euro", "vat"],
     "英镑": ["gbp", "uk", "british", "pound", "vat"],
     "美元": ["usd", "forward", "exposure"],
     "结售汇": ["forward", "settlement", "convert"],
     "人民币": ["cnh", "cny", "forward", "settlement", "convert"],
     "离岸人民币": ["cnh", "offshore", "hibor", "squeeze"],
+    "在岸人民币": ["cny", "cfets", "parity", "onshore"],
+    "回款": ["payout", "receivable", "settlement", "exposure"],
+    "收款": ["payout", "receivable", "settlement"],
+    "付款": ["payable", "settlement", "exposure"],
+    "敞口": ["exposure", "hedge", "receivable"],
+    "套保": ["hedge", "forward", "locking"],
+    "套期保值": ["hedge", "forward", "locking"],
+    "锁定": ["lock", "locking", "forward", "hedge"],
+    "掉期": ["swap", "forward", "liquidity"],
+    "期权": ["option", "collar", "hedge"],
+    "增值税": ["vat", "tax", "net payout"],
+    "账期": ["tenor", "settlement", "days"],
+    "结算": ["settlement", "convert", "payout"],
+    "发票": ["invoice", "audit", "notional"],
+    "合同": ["contract", "audit", "exposure"],
+    "中间价": ["cfets", "parity", "policy"],
+    "升值": ["appreciation", "trend", "spot"],
+    "贬值": ["depreciation", "trend", "spot"],
+    "波动": ["volatility", "risk", "range"],
+    "跨境": ["cross-border", "exposure", "settlement"],
+    "出口": ["export", "receivable", "exposure"],
+    "进口": ["import", "payable", "exposure"],
+    "独立站": ["shopify", "seller", "payout"],
+    "售汇": ["convert", "settlement", "spot"],
+    "保证金": ["margin", "liquidity", "forward"],
+    "流动性": ["liquidity", "cash", "settlement"],
+    "自然对冲": ["natural hedge", "multi-currency", "payout"],
+    "净回款": ["net payout", "vat", "rsi"],
+    "即期": ["spot", "ma5", "trend"],
+    "远期合约": ["forward", "locking", "hedge"],
+    "窗口远期": ["window forward", "hedge", "tenor"],
+    "领口": ["collar", "option", "hedge"],
+    "亚马逊卖家": ["amazon", "seller", "payout"],
+    "美联储": ["fomc", "federal reserve", "interest rate"],
+    "降息": ["interest rate", "fomc", "policy"],
+    "加息": ["interest rate", "fomc", "policy"],
+    "通胀": ["inflation", "cpi", "imf"],
+    "外汇局": ["safe", "compliance", "settlement"],
+    "工资": ["payroll", "window forward", "deadline"],
+    "日元": ["yen", "boj", "carry"],
+    "运费": ["freight", "scfi", "supply chain"],
+    "独立站卖家": ["shopify", "seller", "payout"],
+    "滚动对冲": ["rolling hedge", "net payout", "vat"],
+    "窗口": ["window forward", "tenor", "hedge"],
 }
+
+
+def expand_retrieval_query(query: str) -> str:
+    """Bridge Chinese treasury wording onto the English knowledge-base vocabulary."""
+    text = str(query or "").strip()
+    if not text:
+        return ""
+    extras: list[str] = []
+    for zh_term, en_tags in sorted(_CROSS_LANG_MAPPING.items(), key=lambda item: -len(item[0])):
+        if zh_term in text:
+            extras.extend(en_tags)
+    if not extras:
+        return text
+    bridged = " ".join(dict.fromkeys(extras))
+    return f"{text} {bridged}".strip()
 _CURRENCY_ATTACH_CODES = ("usd", "eur", "hkd", "gbp", "cnh", "cny")
 def _split_attached_currency_codes(text: str) -> str:
     """Fix typos like 'USDnext' / 'EURpayout' → 'usd next' / 'eur payout'."""
@@ -138,6 +199,7 @@ def _tokenize(text: str) -> set[str]:
             tokens.update(en_tags)
 
     tokens.update(re.findall(r"[a-z0-9]{2,}", normalized))
+    tokens.update(re.findall(r"[\u4e00-\u9fff]{2,}", text))
     return tokens
 def _trim_to_word_budget(text: str, max_words: int = 200) -> str:
     words = text.split()

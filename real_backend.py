@@ -14,11 +14,22 @@ formula, threshold or data feed with a simulation of its own.
 
 from __future__ import annotations
 
+import base64
+import os
 import time
 from typing import Any
 
 import backend as B
 import risk_constants as RC
+from llm_service import set_session_llm_provider
+from nova_response import (
+    build_contract_audit_llm_context,
+    build_copilot_llm_context,
+    build_risk_explanation_llm_context,
+    generate_nova_response,
+    is_ai_enhanced_mode,
+)
+from query_router import build_routed_answer, classify_user_query
 
 VERSION = "2.0.0-real-backend"
 WEIGHTS = dict(B.NOVA_RISK_WEIGHTS)
@@ -140,6 +151,80 @@ def rating_of(score: float) -> str:
     return "low"
 
 
+def resolve_api_key(api_key: str | None = None, provider: str | None = None) -> str:
+    """Prefer the UI session key; fall back to environment secrets."""
+    key = str(api_key or "").strip()
+    if key:
+        return key
+    prov = str(provider or "openai").strip().lower()
+    if prov == "deepseek":
+        env_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+        if env_key:
+            return env_key
+    return str(B.get_secure_openai_key() or "").strip()
+
+
+def configure_llm(provider: str | None = None) -> str:
+    prov = str(provider or "openai").strip().lower() or "openai"
+    if prov not in ("openai", "deepseek"):
+        prov = "openai"
+    set_session_llm_provider(prov)
+    return prov
+
+
+def _desk_cache_key(pair: str, gross_sales: float, vat_rate: float | None) -> tuple[Any, ...]:
+    return (pair, round(float(gross_sales), 4), None if vat_rate is None else round(float(vat_rate), 4))
+
+
+def _normalize_gross_sales(raw: Any) -> float:
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        value = 10000.0
+    return max(0.0, value)
+
+
+def _normalize_vat_rate(pair: str, raw: Any) -> float | None:
+    if pair != "EUR/CNH":
+        return None
+    if raw is None or raw == "":
+        return 0.20
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return 0.20
+    if value > 1.0:
+        value = value / 100.0
+    return max(0.0, min(1.0, value))
+
+
+def _playbook_payload(docs: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for doc in docs or []:
+        out.append({
+            "id": doc.get("id", ""),
+            "title": doc.get("title", ""),
+            "domain": doc.get("domain", ""),
+            "score": doc.get("score"),
+            "similarity": doc.get("similarity"),
+        })
+    return out
+
+
+def _decode_upload_bytes(text: str, file_base64: str | None) -> bytes | None:
+    raw_b64 = str(file_base64 or "").strip()
+    if raw_b64:
+        if "," in raw_b64 and raw_b64.lower().startswith("data:"):
+            raw_b64 = raw_b64.split(",", 1)[1]
+        try:
+            return base64.b64decode(raw_b64, validate=False)
+        except (ValueError, TypeError):
+            return None
+    if text:
+        return text.encode("utf-8")
+    return None
+
+
 # ────────────────────────── real backend calls ──────────────────────────
 def _kline(pair: str, *, force: bool = False):
     if not force:
@@ -150,34 +235,50 @@ def _kline(pair: str, *, force: bool = False):
     return _KLINE_CACHE.set(pair, df)
 
 
-def _desk_metrics(pair: str, *, force: bool = False) -> dict[str, Any]:
+def _desk_metrics(
+    pair: str,
+    *,
+    force: bool = False,
+    gross_sales: float | None = None,
+    vat_rate: float | None = None,
+) -> dict[str, Any]:
+    gross = _normalize_gross_sales(10000.0 if gross_sales is None else gross_sales)
+    vat = _normalize_vat_rate(pair, vat_rate)
+    cache_key = _desk_cache_key(pair, gross, vat)
     if not force:
-        hit = _DESK_CACHE.get(pair)
+        hit = _DESK_CACHE.get(cache_key)
         if hit is not None:
             return hit
     df = _kline(pair, force=force)
-    custom_vat = 0.20 if pair == "EUR/CNH" else None
     metrics = B.get_live_desk_multi_factor_metrics(
         df,
         pair=pair,
-        gross_sales_base=10000.0,
-        custom_vat_rate=custom_vat,
+        gross_sales_base=gross,
+        custom_vat_rate=vat,
     )
     if not df.empty:
         low_30d, high_30d = B.resolve_30d_range_from_kline(df)
         metrics["low_30d"] = low_30d
         metrics["high_30d"] = high_30d
-    return _DESK_CACHE.set(pair, metrics)
+    return _DESK_CACHE.set(cache_key, metrics)
 
 
-def _enterprise_metrics(pair: str, scenario: str | None = None) -> dict[str, Any]:
+def _enterprise_metrics(
+    pair: str,
+    scenario: str | None = None,
+    *,
+    api_key: str | None = None,
+    gross_sales: float | None = None,
+    vat_rate: float | None = None,
+) -> dict[str, Any]:
     """Run the real app.py enterprise assessment pipeline (RAG + IMF + CFETS + TNX)."""
     query = (scenario or _DEFAULT_SCENARIO.format(pair=pair)).strip()
-    key = (pair, query)
-    hit = _ENTERPRISE_CACHE.get(key)
+    key_token = "ai" if str(api_key or "").strip() else "local"
+    cache_key = (pair, query, key_token, _normalize_gross_sales(10000.0 if gross_sales is None else gross_sales), _normalize_vat_rate(pair, vat_rate))
+    hit = _ENTERPRISE_CACHE.get(cache_key)
     if hit is not None:
         return hit
-    metrics = _desk_metrics(pair)
+    metrics = _desk_metrics(pair, gross_sales=gross_sales, vat_rate=vat_rate)
     pb = B.generate_dynamic_agent_prompt(query, metrics=metrics)
     em = B.apply_enterprise_risk_assessment(
         metrics,
@@ -187,14 +288,21 @@ def _enterprise_metrics(pair: str, scenario: str | None = None) -> dict[str, Any
         else None,
         china_money=pb.get("china_money"),
         tnx_proxy=pb.get("tnx_proxy"),
+        api_key=api_key,
     )
-    return _ENTERPRISE_CACHE.set(key, em)
+    return _ENTERPRISE_CACHE.set(cache_key, em)
 
 
-def _factor_scores(pair: str) -> dict[str, float]:
+def _factor_scores(
+    pair: str,
+    *,
+    api_key: str | None = None,
+    gross_sales: float | None = None,
+    vat_rate: float | None = None,
+) -> dict[str, float]:
     """Four-factor 0-100 scores from the real enterprise risk assessment."""
-    em = _enterprise_metrics(pair)
-    metrics = _desk_metrics(pair)
+    em = _enterprise_metrics(pair, api_key=api_key, gross_sales=gross_sales, vat_rate=vat_rate)
+    metrics = _desk_metrics(pair, gross_sales=gross_sales, vat_rate=vat_rate)
     def _num(val, fallback):
         try:
             return round(float(val), 1)
@@ -233,18 +341,44 @@ def _candles(df) -> list[dict[str, Any]]:
     return out
 
 
-def pair_snapshot(pair: str, mapping: dict[str, float] | None = None, *, force: bool = False) -> dict[str, Any]:
+def pair_snapshot(
+    pair: str,
+    mapping: dict[str, float] | None = None,
+    *,
+    force: bool = False,
+    api_key: str | None = None,
+    provider: str | None = None,
+    gross_sales: float | None = None,
+    vat_rate: float | None = None,
+) -> dict[str, Any]:
     pair = validate_pair(pair)
     m = validate_mapping(mapping)
+    configure_llm(provider)
+    key = resolve_api_key(api_key, provider)
     df = _kline(pair, force=force)
-    metrics = _desk_metrics(pair, force=force)
-    scores = _factor_scores(pair)
+    metrics = _desk_metrics(pair, force=force, gross_sales=gross_sales, vat_rate=vat_rate)
+    scores = _factor_scores(pair, api_key=key or None, gross_sales=gross_sales, vat_rate=vat_rate)
     score = round(sum(WEIGHTS[k] * scores[k] for k in scores), 1)
     candles = _candles(df)
     lows = [c["low"] for c in candles] or [float(metrics.get("low_30d", 0.0))]
     highs = [c["high"] for c in candles] or [float(metrics.get("high_30d", 0.0))]
     meta = B.PAIR_META.get(pair, {})
-    vat_pct = int(round(B.VAT_MAP.get(pair, 0.0) * 100))
+    vat_pct = int(round((_normalize_vat_rate(pair, vat_rate) or B.VAT_MAP.get(pair, 0.0)) * 100))
+    enterprise = _enterprise_metrics(
+        pair, api_key=key or None, gross_sales=gross_sales, vat_rate=vat_rate
+    )
+    explanation = str(enterprise.get("risk_score_explanation") or "")
+    ai_risk_narrative = ""
+    mode = "local"
+    if key:
+        routed = generate_nova_response(
+            response_type="risk_explanation",
+            api_key=key,
+            context=build_risk_explanation_llm_context(enterprise),
+            local_builder=lambda: {"explanation": explanation},
+        )
+        mode = str(routed.get("mode") or "local")
+        ai_risk_narrative = str(routed.get("ai_risk_narrative") or "")
     return {
         "pair": pair,
         "spot": round(float(metrics["spot"]), 4),
@@ -266,7 +400,38 @@ def pair_snapshot(pair: str, mapping: dict[str, float] | None = None, *, force: 
         "low30": float(metrics.get("low_30d", min(lows))),
         "high30": float(metrics.get("high_30d", max(highs))),
         "dataSource": metrics.get("data_source", "simulated_fallback"),
-        "riskScoreExplanation": _enterprise_metrics(pair).get("risk_score_explanation", ""),
+        "riskScoreExplanation": explanation,
+        "aiRiskNarrative": ai_risk_narrative,
+        "ruleBasedKnowledgeScore": enterprise.get("rule_based_knowledge_score"),
+        "llmKnowledgeAdjustment": enterprise.get("llm_knowledge_adjustment"),
+        "aiKnowledgeAssessment": enterprise.get("ai_knowledge_assessment"),
+        "hedgeStrategyReview": enterprise.get("hedge_strategy_review"),
+        "treasuryCopilotReport": enterprise.get("treasury_copilot_report"),
+        "mode": mode if key else "local",
+        "llmEnhanced": bool(key) and (mode == "ai_enhanced" or bool(enterprise.get("llm_enhanced"))),
+        "grossSales": _normalize_gross_sales(10000.0 if gross_sales is None else gross_sales),
+    }
+
+
+def macro_snapshot() -> dict[str, Any]:
+    """Live IMF / CFETS / US 10Y anchors already used by the RAG prompt builder."""
+    imf_entry = B.get_imf_macro_knowledge_entry() or {}
+    imf_indicators = imf_entry.get("macro_indicators") if isinstance(imf_entry, dict) else None
+    china_money = B.fetch_china_money_central_parity()
+    tnx_proxy = B.fetch_tnx_fedwatch_proxy()
+    return {
+        "imf": {
+            "asOf": (imf_entry or {}).get("as_of_date") or (imf_entry or {}).get("asOf"),
+            "indicators": imf_indicators if isinstance(imf_indicators, dict) else None,
+            "block": B.format_imf_macro_indicators_block(imf_indicators)
+            if isinstance(imf_indicators, dict)
+            else "",
+        },
+        "chinaMoney": china_money,
+        "tnx": tnx_proxy,
+        "macroLayer": B.build_macro_intelligence_layer(
+            china_money, tnx_proxy, imf_indicators=imf_indicators if isinstance(imf_indicators, dict) else None
+        ),
     }
 
 
@@ -339,31 +504,96 @@ def backtest(revenue: float) -> dict[str, Any]:
 
 
 # ────────────────────────── audit ──────────────────────────
-def audit_text(filename: str, text: str, pair: str, mapping: dict[str, float] | None = None) -> dict[str, Any]:
+def audit_text(
+    filename: str,
+    text: str,
+    pair: str,
+    mapping: dict[str, float] | None = None,
+    *,
+    file_base64: str | None = None,
+    api_key: str | None = None,
+    provider: str | None = None,
+) -> dict[str, Any]:
     pair = validate_pair(pair)
     m = validate_mapping(mapping)
+    configure_llm(provider)
+    key = resolve_api_key(api_key, provider)
     name = str(filename or "uploaded_document")
-    raw = B.audit_contract_file(name, (text or "").encode("utf-8") if text else None, pair=pair)
-    ratio = hedge_for(final_score(pair), m)
-    return {
+    file_bytes = _decode_upload_bytes(text, file_base64)
+    raw = B.audit_contract_file(name, file_bytes, pair=pair)
+    desk_ratio = hedge_for(final_score(pair), m)
+    extracted_ratio = raw.get("recommended_forward_ratio")
+    try:
+        ratio = int(round(float(extracted_ratio) * 100)) if extracted_ratio is not None else desk_ratio
+    except (TypeError, ValueError):
+        ratio = desk_ratio
+    document_text = text or B.read_upload_document_text(name, file_bytes)
+    local_payload = {
         "name": name,
         "notional": round(_safe_num(raw.get("notional"), 0.0), 2),
         "days": int(raw.get("expected_settlement_days") or 0),
         "margin": int(round(_safe_num(raw.get("gross_margin_pct"), 0.0))),
         "ratio": ratio,
+        "deskRatio": desk_ratio,
+        "cnhAtRisk": round(_safe_num(raw.get("estimated_cnh_at_risk"), 0.0), 2),
         "simulated": "simulated" in str(raw.get("extraction_mode", "")),
         "status": raw.get("status"),
         "extractionMode": raw.get("extraction_mode"),
         "summary": raw.get("summary", ""),
+        "regexHits": raw.get("regex_hits", {}),
+    }
+    routed = generate_nova_response(
+        response_type="contract_audit",
+        api_key=key or None,
+        context=build_contract_audit_llm_context(raw, pair=pair, document_text=document_text),
+        local_builder=lambda: dict(local_payload),
+    )
+    return {
+        **local_payload,
+        "mode": routed.get("mode", "local"),
+        "aiContractReview": routed.get("ai_contract_review"),
+        "llmEnhanced": routed.get("mode") == "ai_enhanced",
     }
 
 
 # ────────────────────────── copilot / RAG ──────────────────────────
-def chat_reply(message: str, pair: str, mapping: dict[str, float] | None = None) -> dict[str, Any]:
+def chat_reply(
+    message: str,
+    pair: str,
+    mapping: dict[str, float] | None = None,
+    *,
+    api_key: str | None = None,
+    provider: str | None = None,
+    gross_sales: float | None = None,
+    vat_rate: float | None = None,
+) -> dict[str, Any]:
     pair = validate_pair(pair)
     m = validate_mapping(mapping)
+    configure_llm(provider)
+    key = resolve_api_key(api_key, provider)
     clean = B.sanitize_user_query(str(message or ""))[: B._MAX_USER_QUERY_LEN]
-    metrics = _desk_metrics(pair)
+    route = classify_user_query(clean, pair=pair)
+    intent = str(route.get("intent") or "fx_in_scope")
+    if intent != "fx_in_scope":
+        match = route.get("match") if isinstance(route.get("match"), dict) else {}
+        return {
+            "pair": pair,
+            "intent": intent,
+            "lang": route.get("lang") or "zh",
+            "ticket": None,
+            "answer": build_routed_answer(route, pair),
+            "playbooks": [],
+            "engine": "nova-real-backend",
+            "match": {
+                "maxDense": match.get("max_dense"),
+                "topHybrid": match.get("top_hybrid"),
+                "searchQuery": route.get("search_query") or clean,
+            },
+            "mode": "local",
+            "llmEnhanced": False,
+            "aiEnabled": is_ai_enhanced_mode(key or None),
+        }
+    metrics = _desk_metrics(pair, gross_sales=gross_sales, vat_rate=vat_rate)
     pb = B.generate_dynamic_agent_prompt(clean, metrics=metrics)
     em = B.apply_enterprise_risk_assessment(
         metrics,
@@ -373,6 +603,7 @@ def chat_reply(message: str, pair: str, mapping: dict[str, float] | None = None)
         else None,
         china_money=pb.get("china_money"),
         tnx_proxy=pb.get("tnx_proxy"),
+        api_key=key or None,
     )
     rag = B.fx_rag_build_response_parts(
         user_query=clean,
@@ -403,7 +634,9 @@ def chat_reply(message: str, pair: str, mapping: dict[str, float] | None = None)
             "ratio": ratio_pct,
         }
 
-    return {
+    local_answer = str(rag.get("execution_block") or rag.get("action") or "").strip()
+    playbooks = _playbook_payload(rag.get("docs") if isinstance(rag.get("docs"), list) else [])
+    local_payload = {
         "pair": pair,
         "score": score,
         "rating": rating_of(score),
@@ -411,9 +644,52 @@ def chat_reply(message: str, pair: str, mapping: dict[str, float] | None = None)
         "spot": spot,
         "ma5": ma5,
         "ticket": ticket,
-        "answer": str(rag.get("execution_block") or rag.get("action") or "").strip(),
-        "riskExplanation": str(em.get("risk_score_explanation") or "").strip(),
+        "answer": local_answer,
+        "riskExplanation": str(em.get("risk_score_explanation") or rag.get("risk_score_explanation") or "").strip(),
+        "playbooks": playbooks,
         "engine": "nova-real-backend",
+        "scores": {
+            "market": round(_safe_num(em.get("market_score"), 0.0), 1),
+            "macro": round(_safe_num(em.get("macro_score"), 0.0), 1),
+            "policy": round(_safe_num(em.get("policy_score"), 0.0), 1),
+            "knowledge": round(_safe_num(em.get("knowledge_score"), 0.0), 1),
+        },
+        "ruleBasedKnowledgeScore": em.get("rule_based_knowledge_score"),
+        "llmKnowledgeAdjustment": em.get("llm_knowledge_adjustment"),
+        "aiKnowledgeAssessment": em.get("ai_knowledge_assessment"),
+        "hedgeStrategyReview": em.get("hedge_strategy_review"),
+        "treasuryCopilotReport": em.get("treasury_copilot_report"),
+    }
+    routed = generate_nova_response(
+        response_type="copilot",
+        api_key=key or None,
+        context=build_copilot_llm_context(
+            user_query=clean,
+            rag_parts=rag,
+            metrics=em,
+            prompt_bundle=pb,
+        ),
+        local_builder=lambda: dict(local_payload),
+    )
+    ai_narrative = str(routed.get("ai_narrative") or "").strip()
+    answer = ai_narrative or local_answer
+    match = route.get("match") if isinstance(route.get("match"), dict) else {}
+    return {
+        **local_payload,
+        "intent": "fx_in_scope",
+        "lang": route.get("lang") or "zh",
+        "answer": answer,
+        "deterministicAnswer": local_answer,
+        "aiNarrative": ai_narrative,
+        "aiKnowledgeReasoning": routed.get("ai_knowledge_reasoning"),
+        "match": {
+            "maxDense": match.get("max_dense"),
+            "topHybrid": match.get("top_hybrid"),
+            "searchQuery": route.get("search_query") or clean,
+        },
+        "mode": routed.get("mode", "local"),
+        "llmEnhanced": routed.get("mode") == "ai_enhanced" or bool(em.get("llm_enhanced")),
+        "aiEnabled": is_ai_enhanced_mode(key or None),
     }
 
 
