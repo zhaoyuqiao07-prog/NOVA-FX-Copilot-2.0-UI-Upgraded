@@ -20,7 +20,7 @@ The 2.0 interface is a dependency-free vanilla HTML, CSS, and JavaScript single-
 
 ### Current progress
 
-The full front end and real Python backend are implemented and integrated. The 2.0 UI refresh delivers a high-tech Pixso-inspired visual language, bilingual switching, a first-run usage guide, and a draggable, resizable frosted-glass Copilot widget, published on GitHub Pages. The product runs entirely offline or with a personal API key, with no black boxes and a clear audit trail for every decision. Next steps include capturing a real-data walkthrough for review and deploying the Python API online so the public link runs the full backend.
+The full front end and real Python backend are implemented and integrated. The product runs entirely offline or with a personal API key, with no black boxes and a clear audit trail for every decision. Next steps include capturing a real-data walkthrough for review and deploying the Python API online so the public link runs the full backend.
 
 ## Example Result
 
