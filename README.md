@@ -43,7 +43,7 @@ Because GitHub Pages is static hosting, the public demo runs the built-in fallba
   - Metric comparison: annualized volatility, 95% historical VaR, max drawdown, Sharpe ratio, cumulative CNH payout
 - **Responsive layout:** tested at 320, 360, 390, 414, 768, 1024, and 1440 px widths in both languages. Cards stack on phones, and wide charts and tables scroll horizontally inside their own cards so labels stay legible.
 
-## Real backend
+## Backend
 
 The `backend/` package, `risk_constants.py`, `knowledge_llm_intelligence.py`, `llm_service.py`, `nova_response.py`, and `query_router.py` are copied from the original `nova_project-main` project. `real_backend.py` adapts their real functions to the compact JSON API used by `app.js`; it does not replace any model, formula, threshold, or data feed. Every score, candle, metric, backtest result, audit result, and copilot answer comes from the same functions the original Streamlit app calls:
 
