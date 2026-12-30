@@ -28,7 +28,7 @@ Because GitHub Pages is static hosting, the public demo runs the built-in fallba
 ## Features
 
 - **First-run usage guide:** a "Use Guide" dialog (`#guidanceDialog`) appears automatically on first load and can be reopened anytime from the top bar. It explains quick start, how to read the risk score and default hedge mapping, how to audit a contract, and how to confirm the data mode.
-- **Bilingual interface:** full Chinese/English switching from the top bar, persisted in `localStorage` (`nova-lang`), or set via `?lang=zh` and `?lang=en`.
+- **Bilingual interface:** full Chinese/English switching from the top bar.
 - **Live Risk Desk**
   - Four currency pairs: `USD/CNH`, `EUR/CNH`, `HKD/CNH`, `GBP/CNH`
   - Four-factor composite score: Market 35%, Macro 25%, Policy 25%, Knowledge 15%
@@ -36,7 +36,7 @@ Because GitHub Pages is static hosting, the public demo runs the built-in fallba
   - Entry points for enterprise exposure scenarios, VAT net payout desk, and macro/ingestion inspection (IMF, CFETS parity, US 10Y)
   - Configurable risk appetite mapping (thresholds and hedge ratios) with a live segmented preview
   - Contract and invoice audit from TXT/CSV text, with deterministic fallback for PDF
-- **Floating Copilot chat widget:** a frosted-glass bubble in the bottom-right corner (76 px on desktop, draggable with its position saved in `localStorage`; 58 px on phones). On desktop the chat panel is open on first load; click the bubble to collapse or reopen it. Drag the top-left grip to resize the panel (360-720 px wide, at least 420 px high, saved in `localStorage`; double-click the grip to restore the default 404 x 660), and the panel follows the bubble while staying inside the viewport. Add `?chat=0` to start with the panel collapsed. On phones the panel starts collapsed and opens as a full-screen sheet. The widget turns payout amounts into execution tickets and shows the real RAG execution advisory. Two example questions are shown in full at the bottom of the panel and disappear once a question is asked; Clear chat brings them back.
+- **Floating Copilot chat widget:** a bubble in the bottom-right corner. On desktop the chat panel is open on first load; click the bubble to collapse or reopen it. Drag the top-left grip to resize the panel, and the panel follows the bubble while staying inside the viewport. On phones the panel starts collapsed and opens as a full-screen sheet. The widget turns payout amounts into execution tickets and shows the real RAG execution advisory. Two example questions are shown in full at the bottom of the panel and disappear once a question is asked; Clear chat brings them back.
 - **Strategy Backtest**
   - Monthly USD revenue exposure slider
   - 180-day equity curve: unhedged benchmark vs. NOVA multi-factor dynamic overlay
