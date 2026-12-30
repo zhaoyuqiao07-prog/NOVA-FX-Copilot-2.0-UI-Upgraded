@@ -1,6 +1,6 @@
 # NOVA FX Risk Copilot
 
-An executive FX risk decision-support workspace for cross-border small and medium enterprises (SMEs) and treasury teams. Created by team omega^2 r (HKU, Statistical Decision Sciences & Mathematics).
+An executive FX risk decision-support workspace for cross-border small and medium enterprises (SMEs) and treasury teams.
 
 Live demo: <https://zhaoyuqiao07-prog.github.io/NOVA-FX-Copilot-2.0-UI-Upgraded/>
 
