@@ -6,19 +6,19 @@ Live demo: <https://zhaoyuqiao07-prog.github.io/NOVA-FX-Copilot-2.0-UI-Upgraded/
 
 ## Project Overview
 
-**What problem it solves.** 
+### What problem it solves
 
 As global trade decentralizes, SMEs in mainland China and Hong Kong are increasingly exposed to foreign exchange (FX) volatility, yet most have no in-house corporate treasury expertise and face low bank credit ceilings. Unilateral currency moves steadily erode their net profit margins. Managing currency risk requires tracking three fast-moving variables at once: short-term market momentum, macroeconomic fundamentals, and sudden monetary-policy interventions. Traditional bank tools fail these businesses because they offer only simplistic single-factor rate predictions with no actionable guidance, and a lack of compliance and treasury knowledge (forwards, natural hedging, multi-currency netting) means hidden FX costs are often discovered only at year-end audits, disrupting cash flow and threatening survival.
 
-**How it works.** 
+### How it works
 
 NOVA FX Risk Copilot unifies quantitative market signals, macroeconomic indicators, policy information, and an institutional treasury knowledge base into one interpretable assessment. A four-factor model normalizes Market (35%), Macro (25%), Policy (25%), and Knowledge (15%) to a 0-100 scale and combines them into a composite risk score with an interpretable rating and a recommended hedge ratio. A retrieval-augmented generation (RAG) pipeline and an optional bounded LLM layer enrich interpretation and explanation, but never alter the deterministic scores or hedge ratios. Users can describe a real exposure in plain language to move from environment monitoring into enterprise assessment, receive an execution ticket from the conversational copilot, compare hedged vs. unhedged strategies over a 180-day backtest, audit an invoice or contract, and generate a board-ready report.
 
-**Technologies used.** 
+### Technologies used
 
 The 2.0 interface is a dependency-free vanilla HTML, CSS, and JavaScript single-page application with inline SVG charts and full Chinese/English internationalization. Locally it connects to the original NOVA Python backend (NumPy, Pandas, requests; optional FAISS, sentence-transformers, and OpenAI/DeepSeek) through a single-port HTTP server. Live market data uses Yahoo Finance and Alpha Vantage with China Money CFETS central parity and IMF macro anchors, plus a deterministic structural simulation fallback when feeds are unreachable. On static hosting where Python cannot run, the front end falls back to a built-in deterministic engine that mirrors the backend's models.
 
-**Current progress.** 
+### Current progress
 
 The full front end and real Python backend are implemented and integrated. The 2.0 UI refresh delivers a high-tech Pixso-inspired visual language, bilingual switching, a first-run usage guide, and a draggable, resizable frosted-glass Copilot widget, published on GitHub Pages. The product runs entirely offline or with a personal API key, with no black boxes and a clear audit trail for every decision. Next steps include capturing a real-data walkthrough for review and deploying the Python API online so the public link runs the full backend.
 
